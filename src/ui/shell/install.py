@@ -1,0 +1,392 @@
+"""Puts the new sidebar and pages into ok's main window.
+
+The old navigation is only hidden.  Its pages stay in the stacked widget
+but no longer open from the new window: Leo (2026-10-03) wants none of the
+old pages kept, and what he uses moved to the new 设置 and 首页.  Installed
+from ``Globals.on_show_main_window``, after the other window hooks and
+before the window is first shown.
+"""
+
+from __future__ import annotations
+
+from ok import Logger
+from PySide6.QtCore import QObject, QTimer, Signal
+from PySide6.QtGui import QColor
+from PySide6.QtWidgets import QWidget
+
+from src.ui.shell import actions, data, theme
+from src.ui.shell.motion import PageCover
+
+logger = Logger.get_logger(__name__)
+
+MIN_WIDTH = 940
+MIN_HEIGHT = 600
+# How often the keep-awake request follows the runs (well under any sleep timeout).
+KEEP_AWAKE_CHECK_MS = 5000
+
+
+LATER_PAGES_DELAY_MS = 100
+
+
+class LaterPages(dict):
+    """The shell's pages; some are made later (see Shell.__init__).
+
+    ``pages[key]`` / ``pages.get(key)`` for a page not made yet makes all the
+    waiting ones first, in their order, so a caller never misses one.
+    ``items()`` / ``values()`` list the pages made so far.
+    """
+
+    def __init__(self, add_page):
+        super().__init__()
+        self._waiting: list[tuple[str, object]] = []
+        self._add_page = add_page
+
+    def later(self, key: str, make) -> None:
+        self._waiting.append((key, make))
+
+    def waiting(self) -> list[str]:
+        return [key for key, _ in self._waiting]
+
+    def build_waiting(self) -> None:
+        while self._waiting:
+            key, make = self._waiting.pop(0)
+            try:
+                page = make()
+            except Exception as exc:
+                logger.error(f"page {key} could not be built", exc)
+                continue
+            dict.__setitem__(self, key, page)
+            self._add_page(page)
+
+    def __getitem__(self, key):
+        if not dict.__contains__(self, key) and self._waiting:
+            self.build_waiting()
+        return dict.__getitem__(self, key)
+
+    def get(self, key, default=None):
+        if not dict.__contains__(self, key) and self._waiting:
+            self.build_waiting()
+        return dict.get(self, key, default)
+
+    def __contains__(self, key):
+        return dict.__contains__(self, key) or key in self.waiting()
+
+
+def guarded_build(pages: LaterPages):
+    from src.ui.shell.safe import guarded
+
+    return guarded("build the other pages", pages.build_waiting)
+
+
+class Shell(QObject):
+    """Owns the sidebar and the new pages; keeps the sidebar on the shown page."""
+
+    def __init__(self, window):
+        super().__init__(window)
+        from src.ui.shell.home import HomePage
+        from src.ui.shell.report_page import ReportPage
+        from src.ui.shell.settings import SettingsPage
+        from src.ui.shell.etheria_task_page import EtheriaTaskPage
+        from src.ui.shell.sidebar import Sidebar
+        # 2026-12-07 yesEtheria: MapPage/StoryPage/TalosPage/TradePage 不再导入——
+        # 对应的侧栏项已隐藏，页面也不再构建。
+
+        self.window = window
+        # 首页, 关于 and 使用说明 are built before the window shows; the rest
+        # right after it showed, or at once when something asks for one
+        # (Leo 2026-11-17 「啟動工具的速度可不可以再快一點」: they took 0.7 s).
+        self.pages = LaterPages(self._add_later_page)
+        self.pages["home"] = HomePage(self.open_task, self.navigate)
+        self.pages.later("report", ReportPage)
+        self.pages.later(
+            "daily",
+            # 2026-12-07 yesEtheria: 任务设定改列伊瑟脚本（src.tasks.etheria），
+            # 不再列「一键完成日常」的 BD2 子键。
+            lambda: EtheriaTaskPage("shellDaily", "任务设定", navigate=self.navigate),
+        )
+        # 2026-12-07 yesEtheria: 跑商/跑图/推剧情/塔洛斯教材 四页不构建。
+        self.pages.later("settings", lambda: SettingsPage(window))
+        self.sidebar = Sidebar()
+        self.sidebar.navigate.connect(self._sidebar_clicked)
+        from src.ui.shell.about_page import AboutPage
+
+        self.pages["about"] = AboutPage(window, self.sidebar)
+        from src.ui.shell.guide_page import GuidePage
+
+        self.pages["guide"] = GuidePage(self.navigate, self.sidebar)
+        from src.ui.shell.clone_guide_page import CloneGuidePage
+
+        self.pages.later("clone", CloneGuidePage)
+        from src.ui.shell.problem_page import ProblemPage
+
+        self.pages.later("problem", ProblemPage)
+
+        # Everything above only builds widgets; from here on the window changes.
+        stack = window.stackedWidget
+        for page in self.pages.values():
+            page.setProperty("isStackedTransparent", True)
+            stack.addWidget(page)
+        window.hBoxLayout.insertWidget(0, self.sidebar)
+        _hide_old_navigation(window)
+        _tidy_title_bar(window)
+        _use_flat_background(window)
+        theme.sync_fluent_accent()
+        theme.on_theme_changed(self, theme.sync_fluent_accent)
+        if window.minimumWidth() < MIN_WIDTH or window.minimumHeight() < MIN_HEIGHT:
+            window.setMinimumSize(
+                max(window.minimumWidth(), MIN_WIDTH), max(window.minimumHeight(), MIN_HEIGHT)
+            )
+
+        self.cover = PageCover(stack)
+        from src.ui.shell.nav_history import BackForward, History
+
+        # 上一页 / 下一页 like a browser (Leo 2026-10-10).
+        self.history = History()
+        self.back_forward = BackForward(window, self.go_back, self.go_forward)
+        _drop_old_touch_guards(window)
+        stack.currentChanged.connect(self._on_page_changed)
+        self._take_over_start_switch()
+        actions.on_started(self._after_start)
+        window.switchTo(self.pages["home"])
+        self._on_page_changed(stack.currentIndex())
+        from src.ui.shell import clone_flow
+
+        clone_flow.run_pending_job_soon()
+        clone_flow.watch_paused_startup(window)
+        # What the run in the 桌面分身 notifies shows here (player 2026-12-03).
+        clone_flow.watch_clone_notices(window)
+        from src.ui.shell import player_call_card
+
+        # 「需要你」: a run waiting for the player rings and shows a card
+        # (player 2026-12-03 「提示音…弹窗提醒」).
+        player_call_card.start(self)
+        from src.ui.shell import sound_watch
+
+        # 设置「跑的时候游戏静音」 (Leo 2026-10-09).
+        self._sound_timer = sound_watch.start(self)
+        from src.ui.shell import game_status
+
+        # 设置「游戏里显示执行状态」 (YES-BD2 #60, Leo 2026-10-28).
+        self._game_status = game_status.start(self, self._on_hotkey)
+        self._start_hotkeys()
+        from src.ui.shell import autorun
+
+        # The player's 「打开工具就自动跑」 on 首页 (Leo 2026-10-09), or 定时启动
+        # opened the tool (Leo 2026-10-22).
+        QTimer.singleShot(1500, autorun.schedule_on_open)
+        from src.ui.shell import schedule_ui
+
+        # 定时启动 while the tool is open: the Windows task's copy exits then.
+        self._schedule_watch = schedule_ui.start_watch(self)
+        from src.ui.shell import new_setting_notice
+
+        # Settings an update changed, shown once (Leo 2026-10-12).
+        new_setting_notice.schedule(self)
+        self._start_keep_awake()
+        # Once the window has painted.
+        QTimer.singleShot(LATER_PAGES_DELAY_MS, guarded_build(self.pages))
+
+    def _add_later_page(self, page: QWidget) -> None:
+        page.setProperty("isStackedTransparent", True)
+        self.window.stackedWidget.addWidget(page)
+
+    # ------------------------------------------------------------ keep awake
+
+    def _start_keep_awake(self) -> None:
+        """The PC does not sleep while a run goes (Leo 2026-10-09)."""
+        from src.ui.shell.safe import guarded
+
+        self._awake_timer = QTimer(self)
+        self._awake_timer.timeout.connect(guarded("keep awake", self._keep_awake))
+        self._awake_timer.start(KEEP_AWAKE_CHECK_MS)
+
+    def _keep_awake(self) -> None:
+        from src.ui.shell import clone_flow
+        from src.utils import keep_awake
+
+        task = data.current_task()
+        here = (task is not None and task in data.onetime_tasks()) or data.waiting_for_login()
+        paused = bool(getattr(task, "paused", False)) if task is not None else False
+        level = keep_awake.level_for(here, paused, clone_flow.busy_in_clone())
+        keep_awake.apply(level)
+
+    # ------------------------------------------------------------ hotkeys
+
+    hotkey_pressed = Signal(str)
+
+    def _start_hotkeys(self) -> None:
+        """暂停/停止 keys anywhere, even with the game in front (Leo 2026-10-09)."""
+        from src.ui.shell import hotkeys
+
+        self.hotkey_pressed.connect(self._on_hotkey)  # queued: pressed on the hotkey thread
+        hotkeys.start(self.hotkey_pressed.emit)
+
+    def _on_hotkey(self, action: str) -> None:
+        from src.ui.shell import clone_flow, hotkeys
+
+        if not data.busy() and clone_flow.remote_task() is not None and not clone_flow.front_is_ours():
+            logger.info(f"hotkey {action}: the run is in the 桌面分身 and another app is in front, ignored")
+            return
+        home = self.pages["home"]
+        if action == hotkeys.PAUSE:
+            home._pause(source="hotkey")
+        elif action == hotkeys.STOP:
+            home._stop(source="hotkey")
+
+    # ------------------------------------------------------------ navigation
+
+    def navigate(self, key: str) -> None:
+        page = self.pages.get(key)
+        if page is not None:
+            self.window.switchTo(page)
+
+    def go_back(self) -> None:
+        self._go(self.history.go_back())
+
+    def go_forward(self) -> None:
+        self._go(self.history.go_forward())
+
+    def _go(self, key: str | None) -> None:
+        # The page change this causes (now or when the switch animation
+        # ends) is not a new step: History expects it.
+        if key is not None:
+            self.navigate(key)
+
+    def _sidebar_clicked(self, key: str) -> None:
+        if key == "home":
+            # Leo 2026-10-09: 首页 in the sidebar leaves a finished run's 结算.
+            self.pages["home"].leave_summary()
+        self.navigate(key)
+
+    def _after_start(self) -> None:
+        """A start goes to 首页, unless the page asks to stay."""
+        current = self.window.stackedWidget.currentWidget()
+        # 循环砍价 is watched on the 跑商 page (Leo 2026-10-11).
+        keep = getattr(current, "keep_page_on_start", None)
+        if callable(keep) and keep():
+            return
+        self.navigate("home")
+
+    def open_task(self, page_key: str, task_key: str) -> None:
+        page = self.pages.get(page_key)
+        if page is None:
+            return
+        self.navigate(page_key)
+        select = getattr(page, "select", None)
+        if callable(select):
+            select(task_key)
+
+    def _on_page_changed(self, _index: int) -> None:
+        current = self.window.stackedWidget.currentWidget()
+        for key, page in self.pages.items():
+            if page is current:
+                self.history.arrived(key)
+                self.sidebar.select(key)
+                self.cover.play(page)
+                return
+        if current is getattr(self.window, "about_tab", None):
+            # ok opens its old About page after an update or a copyright
+            # notice; the new one has its update controls and notes.
+            QTimer.singleShot(0, lambda: self.window.switchTo(self.pages["about"]))
+        elif current is not None:
+            # An old page ok itself switched to: its start page (window,
+            # capture and interaction lists, developer tools) when the game
+            # window was minimized or the game did not start.  Leo 2026-10-10
+            # saw it pop up: 「這畫面應該要移除掉」.  Its message still shows
+            # as a bar over the window; the page goes to 首页.
+            logger.info(f"ok opened an old page ({type(current).__name__}), back to 首页")
+            QTimer.singleShot(0, lambda: self.navigate("home"))
+
+    # ------------------------------------------------------------ start / pause
+
+    def _take_over_start_switch(self) -> None:
+        """ok jumps to its old task list on start; jump to 首页 instead."""
+        from ok.core.events import communicate
+
+        communicate.executor_paused.disconnect(self.window.executor_paused)
+        communicate.executor_paused.connect(self._executor_paused)
+
+    def _executor_paused(self, paused: bool) -> None:
+        window = self.window
+        if not paused and window.stackedWidget.currentWidget() is getattr(
+            window, "start_tab", None
+        ):
+            self.navigate("home")
+        window.show_notification(
+            window.tr("Start Success.") if not paused else window.tr("Pause Success."), tray=False
+        )
+
+
+def _noop(*_args, **_kwargs) -> None:
+    return None
+
+
+def _drop_old_touch_guards(window) -> None:
+    """Take the old pages' touch-scroll guards off the application.
+
+    Every old ok page installs one app-wide Python event filter, so every
+    paint, hover and timer event in the whole app ran through a dozen Python
+    calls (about 40% of a repaint here).  The old pages no longer open from
+    the new window, so their guards only cost time.
+    """
+    from PySide6.QtWidgets import QAbstractScrollArea, QApplication
+
+    app = QApplication.instance()
+    dropped = 0
+    for area in window.findChildren(QAbstractScrollArea):
+        guard = getattr(area, "_touch_scroll_click_guard", None)
+        if guard is not None and app is not None:
+            app.removeEventFilter(guard)
+            dropped += 1
+    logger.info(f"dropped {dropped} old touch-scroll guards")
+
+
+def _hide_old_navigation(window) -> None:
+    """Hide ok's navigation for good, including its pop-over menu mode."""
+    nav = window.navigationInterface
+    panel = nav.panel
+    for target in (nav, panel):
+        target.expand = _noop
+        target.toggle = _noop
+    # The panel watches window resizes to collapse/expand itself.
+    window.removeEventFilter(panel)
+    if panel.parent() is not nav:
+        # A narrow window had already popped the panel over the pages.
+        panel.hide()
+        panel.setParent(nav)
+        panel.move(0, 0)
+    nav.hide()
+
+
+def _tidy_title_bar(window) -> None:
+    """The sidebar shows the name; keep the title bar for dragging and buttons."""
+    bar = getattr(window, "titleBar", None)
+    if bar is None:
+        return
+    for name in ("iconLabel", "titleLabel"):
+        label = getattr(bar, name, None)
+        if label is not None:
+            label.hide()
+    bar.raise_()
+
+
+def _use_flat_background(window) -> None:
+    """Plain ground colour instead of Windows 11 Mica, in both themes."""
+    try:
+        window.setMicaEffectEnabled(False)
+    except Exception as exc:
+        logger.warning(f"shell: mica off failed: {exc}")
+    window.setCustomBackgroundColor(QColor(theme.LIGHT["bg"]), QColor(theme.DARK["bg"]))
+
+
+def install_shell(window) -> Shell | None:
+    if getattr(window, "_bd2_shell", None) is not None:
+        return window._bd2_shell
+    try:
+        shell = Shell(window)
+    except Exception as exc:
+        logger.error("new main window pages failed, keeping the old ones", exc)
+        return None
+    window._bd2_shell = shell
+    logger.info("new main window pages installed")
+    return shell

@@ -1,0 +1,585 @@
+"""Daily and weekly runs fix a game size the tool was not tested on.
+
+A player on 2026-10-09 ran the game in a 1467x824 window: 跑图 slid the
+cartridge bar and clicked the map's back button for minutes on end.  Leo
+first chose 「提醒但照跑」, then asked for it to be solved: a run sets the
+game to 1920x1080 first and warns only when that cannot be done.
+"""
+
+import sys
+import unittest
+from types import SimpleNamespace
+from unittest import mock
+
+from src.tasks.BaseBD2Task import BaseBD2Task
+from src.utils import game_size
+
+_real_fix_or_warn = game_size.fix_or_warn
+
+
+def executor(width, height, connected=True):
+    method = SimpleNamespace(width=width, height=height, connected=lambda: connected)
+    window = SimpleNamespace(exists=True, width=width, height=height)
+    manager = SimpleNamespace(capture_method=method, hwnd_window=window)
+    return SimpleNamespace(device_manager=manager)
+
+
+def resizes_to(found, size=(1920, 1080), reason=""):
+    """A resize that changes ``found``'s picture to ``size`` and reports ``reason``."""
+    calls = []
+
+    def resize(target_executor):
+        calls.append(target_executor)
+        found.device_manager.capture_method.width = size[0]
+        found.device_manager.capture_method.height = size[1]
+        return reason
+
+    resize.calls = calls
+    return resize
+
+
+def remembering(found, size=(1920, 1080), borderless=True):
+    """A resize that also remembers the window, as ``resize_to_fix`` does."""
+    inner = resizes_to(found, size=size)
+
+    def resize(target_executor):
+        reason = inner(target_executor)
+        game_size._to_restore.clear()
+        game_size._to_restore.update(
+            id=next(game_size._restore_ids),
+            manager=target_executor.device_manager,
+            result="the window before",
+            borderless=borderless,
+        )
+        return reason
+
+    resize.calls = inner.calls
+    return resize
+
+
+class PutBack:
+    """Stands in for ``put_back``: records when the window is given back."""
+
+    def __init__(self, why=""):
+        self.why = why
+        self.entries = []
+
+    def __call__(self, entry):
+        self.entries.append(entry)
+        return self.why
+
+
+def reset():
+    game_size._last_notified["at"] = 0.0
+    game_size._last_failed_fix.clear()
+    game_size._last_failed_fix["at"] = 0.0
+    game_size._to_restore.clear()
+
+
+class Clock:
+    def __init__(self, now=1000.0):
+        self.now = now
+
+    def __call__(self):
+        return self.now
+
+    def sleep(self, seconds):
+        self.now += seconds
+
+
+class Recorder:
+    def __init__(self, found):
+        self.executor = found
+        self.info = {}
+        self.infos = []
+        self.warnings = []
+
+    def info_set(self, key, value):
+        self.info[key] = value
+
+    def log_info(self, message, notify=False):
+        self.infos.append((message, notify))
+
+    def log_warning(self, message, notify=False):
+        self.warnings.append((message, notify))
+
+
+class GameSizeTest(unittest.TestCase):
+    def setUp(self):
+        reset()
+
+    def test_supported_sizes(self):
+        for size in ((1920, 1080), (2560, 1440), (3840, 2160), (1919, 1080), (3840, 2158)):
+            with self.subTest(size=size):
+                self.assertTrue(game_size.supported(*size))
+
+    def test_other_16_9_sizes_are_not(self):
+        for size in ((1280, 720), (1467, 824), (1600, 900), (1366, 768), (1920, 1050)):
+            with self.subTest(size=size):
+                self.assertFalse(game_size.supported(*size))
+
+    def test_no_game_window_is_left_alone(self):
+        self.assertIsNone(game_size.unsupported_size(None))
+        manager = SimpleNamespace(
+            capture_method=None, hwnd_window=SimpleNamespace(exists=False, width=0, height=0)
+        )
+        self.assertIsNone(game_size.unsupported_size(SimpleNamespace(device_manager=manager)))
+
+    def test_capture_size_wins_over_window(self):
+        found = executor(1920, 1080)
+        found.device_manager.hwnd_window.width = 1464
+        self.assertEqual((1920, 1080), game_size.current_size(found))
+        found.device_manager.capture_method.connected = lambda: False
+        self.assertEqual((1464, 1080), game_size.current_size(found))
+
+    def test_notice_once_per_gap(self):
+        self.assertTrue(game_size.should_notify(1000.0))
+        self.assertFalse(game_size.should_notify(1100.0))
+        self.assertTrue(game_size.should_notify(1000.0 + game_size.NOTIFY_GAP_SECONDS + 1))
+
+    def test_supported_size_is_not_touched(self):
+        found = executor(2560, 1440)
+        resize = resizes_to(found)
+        task = Recorder(found)
+        self.assertFalse(game_size.fix_or_warn(task, resize=resize))
+        self.assertEqual([], resize.calls)
+        self.assertEqual({}, task.info)
+
+    def test_untested_size_is_set_to_1920x1080(self):
+        found = executor(1467, 824)
+        resize = resizes_to(found)
+        task = Recorder(found)
+        clock = Clock()
+        self.assertFalse(
+            game_size.fix_or_warn(task, resize=resize, sleep=clock.sleep, monotonic=clock)
+        )
+        self.assertEqual([found], resize.calls)
+        self.assertIn("1467×824", task.info[game_size.NOTICE_KEY])
+        self.assertIn("已自动调成 1920×1080", task.info[game_size.NOTICE_KEY])
+        self.assertEqual([True], [notify for _text, notify in task.infos])
+        self.assertEqual([], task.warnings)
+
+    def test_resize_refused_warns_with_the_reason(self):
+        found = executor(1600, 900)
+        reason = "当前显示器无法容纳 1920 × 1080 游戏客户区。"
+        resize = resizes_to(found, size=(1600, 900), reason=reason)
+        task = Recorder(found)
+        clock = Clock()
+        self.assertTrue(
+            game_size.fix_or_warn(task, resize=resize, sleep=clock.sleep, monotonic=clock)
+        )
+        text = task.info[game_size.NOTICE_KEY]
+        self.assertIn("1600×900", text)
+        # Leo 2026-11-05: players do not know what 「工具测过」 means.
+        self.assertIn("很可能失败", text)
+        self.assertNotIn("测过", text)
+        self.assertIn("无法容纳", text)
+        self.assertIn("全屏", text)
+        self.assertEqual([True], [notify for _text, notify in task.warnings])
+
+    def test_game_fullscreen_reason_does_not_advise_fullscreen(self):
+        # A 16:10 screen: the game's own 全屏 is the cause, so 「改成全屏」
+        # would be wrong; the reason says to switch the game to 窗口模式.
+        found = executor(2560, 1600)
+        reason = (
+            "游戏现在是全屏，会自己撑满整个屏幕（2560 × 1600），工具改不了它的大小。"
+            "请在游戏里打开 设置 → 图像 → 画面模式，改成「窗口模式」，再按「调整」。"
+        )
+        resize = resizes_to(found, size=(2560, 1600), reason=reason)
+        task = Recorder(found)
+        clock = Clock()
+        self.assertTrue(
+            game_size.fix_or_warn(task, resize=resize, sleep=clock.sleep, monotonic=clock)
+        )
+        text = task.info[game_size.NOTICE_KEY]
+        self.assertIn(reason, text)
+        self.assertNotIn("建议把游戏改成全屏", text)
+
+    def test_resize_that_does_not_take_warns(self):
+        found = executor(1467, 824)
+        resize = resizes_to(found, size=(1467, 824))
+        task = Recorder(found)
+        clock = Clock()
+        self.assertTrue(
+            game_size.fix_or_warn(task, resize=resize, sleep=clock.sleep, monotonic=clock)
+        )
+        self.assertIn("调整后画面是 1467×824", task.info[game_size.NOTICE_KEY])
+        # It waited for the picture to follow before giving up.
+        self.assertGreaterEqual(clock.now, 1000.0 + game_size.FIX_SETTLE_SECONDS)
+
+    def test_the_new_size_is_read_from_a_new_frame(self):
+        # Audit #65: the capture kept the old size until a frame was taken.
+        found = executor(1467, 824)
+        method = found.device_manager.capture_method
+        frames = []
+
+        def get_frame():
+            frames.append(1)
+            method.width, method.height = window_now
+
+        method.get_frame = get_frame
+        window_now = (1467, 824)
+
+        def resize(_executor):
+            nonlocal window_now
+            window_now = (1920, 1080)  # the window took it; the capture lags
+            return ""
+
+        task = Recorder(found)
+        clock = Clock()
+        self.assertFalse(
+            game_size.fix_or_warn(task, resize=resize, sleep=clock.sleep, monotonic=clock)
+        )
+        self.assertTrue(frames)
+        self.assertEqual([], task.warnings)
+        self.assertLess(clock.now, 1000.0 + game_size.FIX_SETTLE_SECONDS)
+
+    def test_failed_resize_is_not_retried_for_each_child(self):
+        found = executor(1600, 900)
+        resize = resizes_to(found, size=(1600, 900), reason="窗口无法容纳")
+        clock = Clock()
+        game_size.fix_or_warn(Recorder(found), resize=resize, sleep=clock.sleep, monotonic=clock)
+        second = Recorder(found)
+        clock.now += 60
+        game_size.fix_or_warn(second, resize=resize, sleep=clock.sleep, monotonic=clock)
+        self.assertEqual(1, len(resize.calls))
+        self.assertEqual([False], [notify for _text, notify in second.warnings])
+        clock.now += game_size.NOTIFY_GAP_SECONDS
+        game_size.fix_or_warn(Recorder(found), resize=resize, sleep=clock.sleep, monotonic=clock)
+        self.assertEqual(2, len(resize.calls))
+
+    def test_resize_uses_the_home_page_resizer_without_the_running_check(self):
+        resizer = mock.Mock()
+        fake = SimpleNamespace(resize_game_window=resizer)
+        found = executor(1467, 824)
+        with mock.patch.dict(sys.modules, {"src.ui.manual_resolution": fake}):
+            self.assertEqual("", game_size.resize_to_fix(found))
+            resizer.side_effect = RuntimeError("游戏窗口已最小化，请先恢复窗口。")
+            self.assertEqual("游戏窗口已最小化，请先恢复窗口。", game_size.resize_to_fix(found))
+        resizer.assert_called_with(found.device_manager, (1920, 1080), executor=None)
+
+
+class PutBackAfterRunTest(unittest.TestCase):
+    """Player 2026-11-27: 「开自动会自己把窗口变成全屏，能不能窗口」."""
+
+    def setUp(self):
+        reset()
+
+    def _run(self, found, resize, put_back, body=lambda: None):
+        task = Recorder(found)
+        clock = Clock()
+        with game_size.fixed_for_run(
+            task, restore=put_back, resize=resize, sleep=clock.sleep, monotonic=clock
+        ):
+            body()
+        return task
+
+    def test_window_is_put_back_when_the_run_ends(self):
+        found = executor(1904, 1001)  # a maximised window on a 1080p screen
+        resize = remembering(found)
+        put_back = PutBack()
+        seen = []
+        task = self._run(found, resize, put_back, body=lambda: seen.append(len(put_back.entries)))
+        self.assertEqual([0], seen)  # not during the run
+        self.assertEqual(1, len(put_back.entries))
+        self.assertEqual("the window before", put_back.entries[0]["result"])
+        self.assertEqual({}, game_size._to_restore)
+        self.assertIn("改回原来的大小", task.info[game_size.NOTICE_KEY])
+
+    def test_notice_says_it_covers_the_screen_for_now_and_is_put_back(self):
+        found = executor(1600, 900)
+        put_back = PutBack()
+        task = Recorder(found)
+        clock = Clock()
+        with game_size.fixed_for_run(
+            task, restore=put_back, resize=remembering(found, borderless=True),
+            sleep=clock.sleep, monotonic=clock,
+        ):
+            text = task.info[game_size.NOTICE_KEY]
+        self.assertIn("铺满屏幕", text)
+        self.assertIn("跑完会改回原来的窗口", text)
+
+    def test_a_framed_resize_does_not_mention_covering_the_screen(self):
+        found = executor(1600, 900)
+        task = Recorder(found)
+        clock = Clock()
+        with game_size.fixed_for_run(
+            task, restore=PutBack(), resize=remembering(found, borderless=False),
+            sleep=clock.sleep, monotonic=clock,
+        ):
+            text = task.info[game_size.NOTICE_KEY]
+        self.assertNotIn("铺满屏幕", text)
+        self.assertIn("跑完会改回原来的窗口", text)
+
+    def test_put_back_after_a_stop_or_error_too(self):
+        found = executor(1600, 900)
+        put_back = PutBack()
+
+        def stopped():
+            raise RuntimeError("stopped")
+
+        with self.assertRaises(RuntimeError):
+            self._run(found, remembering(found), put_back, body=stopped)
+        self.assertEqual(1, len(put_back.entries))
+
+    def test_supported_size_has_nothing_to_put_back(self):
+        found = executor(2560, 1440)
+        put_back = PutBack()
+        self._run(found, remembering(found), put_back)
+        self.assertEqual([], put_back.entries)
+
+    def test_only_the_run_that_resized_puts_it_back(self):
+        # 一键日常's children find the size fixed and leave the window alone.
+        found = executor(1600, 900)
+        put_back = PutBack()
+        resize = remembering(found)
+        child_put_back = PutBack()
+
+        def children():
+            for _ in range(3):
+                self._run(found, resize, child_put_back)
+            self.assertEqual([], put_back.entries)
+
+        self._run(found, resize, put_back, body=children)
+        self.assertEqual(1, len(resize.calls))
+        self.assertEqual([], child_put_back.entries)
+        self.assertEqual(1, len(put_back.entries))
+
+    def test_window_that_could_not_be_put_back_is_logged_not_raised(self):
+        found = executor(1600, 900)
+        task = self._run(found, remembering(found), PutBack(why="游戏窗口已经关了"))
+        self.assertIn("没有改回原来的大小", task.infos[-1][0])
+        self.assertIn("游戏窗口已经关了", task.infos[-1][0])
+
+    def test_failed_resize_has_nothing_to_put_back(self):
+        found = executor(1600, 900)
+        put_back = PutBack()
+        self._run(found, resizes_to(found, size=(1600, 900), reason="无法容纳"), put_back)
+        self.assertEqual([], put_back.entries)
+
+    def test_put_back_before_the_game_is_closed_happens_once(self):
+        # 做完关闭游戏: the window goes back before the game closes, while it
+        # still exists; the end of the run then has nothing left to do.
+        found = executor(1600, 900)
+        put_back = PutBack()
+        self._run(
+            found, remembering(found), put_back,
+            body=lambda: game_size.give_back_now(Recorder(found), restore=put_back),
+        )
+        self.assertEqual(1, len(put_back.entries))
+
+    def test_batch_close_game_gives_the_window_back_first(self):
+        try:
+            from src.tasks.DailyBatchTask import DailyBatchTask
+        except ImportError as exc:  # pragma: no cover - Windows-only imports
+            self.skipTest(str(exc))
+        order = []
+        batch = object.__new__(DailyBatchTask)
+        batch.batch_label = "一键完成日常"
+        with (
+            mock.patch.object(game_size, "give_back_now", lambda _t: order.append("give back")),
+            mock.patch(
+                "src.tasks.DailyBatchTask.game_process.close_game",
+                lambda: order.append("close") or True,
+            ),
+        ):
+            self.assertTrue(batch._close_game("note"))
+        self.assertEqual(["give back", "close"], order)
+
+    def test_put_back_uses_the_home_page_restorer(self):
+        restorer = mock.Mock(return_value="")
+        fake = SimpleNamespace(restore_game_window=restorer)
+        entry = {"manager": "manager", "result": "result"}
+        with mock.patch.dict(sys.modules, {"src.ui.manual_resolution": fake}):
+            self.assertEqual("", game_size.put_back(entry))
+            restorer.side_effect = OSError("SetWindowPos failed")
+            self.assertEqual("SetWindowPos failed", game_size.put_back(entry))
+        restorer.assert_called_with("manager", "result")
+
+    def test_resize_to_fix_remembers_a_changed_window_only(self):
+        found = executor(1600, 900)
+        changed = SimpleNamespace(changed=True, borderless=True)
+        fake = SimpleNamespace(resize_game_window=mock.Mock(return_value=changed))
+        with mock.patch.dict(sys.modules, {"src.ui.manual_resolution": fake}):
+            self.assertEqual("", game_size.resize_to_fix(found))
+            self.assertIs(changed, game_size._to_restore["result"])
+            self.assertTrue(game_size._to_restore["borderless"])
+            game_size._to_restore.clear()
+            fake.resize_game_window.return_value = SimpleNamespace(changed=False)
+            self.assertEqual("", game_size.resize_to_fix(found))
+            self.assertEqual({}, game_size._to_restore)
+
+
+class GuardedRunTest(unittest.TestCase):
+    def setUp(self):
+        reset()
+
+    def _task(self, size, opt_in=True):
+        class Task(BaseBD2Task):
+            recover_home_on_failure = opt_in
+            start_from_home = opt_in
+
+            @property
+            def executor(self):
+                return self._executor
+
+            def __init__(self):
+                self._action_interval_lock = None
+                self._executor = executor(*size)
+                self.ran = 0
+                self.home_calls = 0
+                self.before_calls = 0
+                self.info = {}
+                self.warnings = []
+                self.infos = []
+
+            def run(self):
+                self.ran += 1
+                return True
+
+            def info_set(self, key, value):
+                self.info[key] = value
+
+            def log_info(self, message, notify=False):
+                self.infos.append((message, notify))
+
+            def log_warning(self, message, notify=False):
+                self.warnings.append((message, notify))
+
+            def _leave_home_after_failed_run(self):
+                self.home_calls += 1
+
+            def _go_home_before_run(self):
+                self.before_calls += 1
+
+        return Task()
+
+    def test_untested_size_is_fixed_before_the_run(self):
+        task = self._task((1467, 824))
+        resize = resizes_to(task.executor)
+        with mock.patch.object(game_size, "resize_to_fix", resize):
+            self.assertTrue(task.run())
+        self.assertEqual(1, len(resize.calls))
+        self.assertEqual(1, task.ran)
+        self.assertEqual(1, task.before_calls)
+        self.assertEqual(0, task.home_calls)
+        self.assertEqual([], task.warnings)
+        self.assertNotIn("状态", task.info)
+
+    def test_window_is_put_back_after_the_run(self):
+        task = self._task((1904, 1001))
+        put_back = PutBack()
+        put_back_during_run = []
+
+        with (
+            mock.patch.object(game_size, "resize_to_fix", remembering(task.executor)),
+            mock.patch.object(game_size, "put_back", put_back),
+            mock.patch.object(
+                game_size, "fix_or_warn",
+                side_effect=lambda t, **kw: (
+                    put_back_during_run.append(len(put_back.entries)),
+                    _real_fix_or_warn(t, **kw),
+                )[1],
+            ),
+        ):
+            self.assertTrue(task.run())
+        self.assertEqual(1, task.ran)
+        self.assertEqual([0], put_back_during_run)
+        self.assertEqual(1, len(put_back.entries))
+
+    def test_unfixable_size_warns_and_still_runs(self):
+        task = self._task((1366, 768))
+        resize = resizes_to(task.executor, size=(1366, 768), reason="当前显示器无法容纳")
+        with mock.patch.object(game_size, "resize_to_fix", resize):
+            self.assertTrue(task.run())
+        self.assertEqual(1, task.ran)
+        self.assertEqual([True], [notify for _text, notify in task.warnings])
+
+    def test_supported_size_runs_untouched(self):
+        task = self._task((2560, 1440))
+        resize = resizes_to(task.executor)
+        with mock.patch.object(game_size, "resize_to_fix", resize):
+            self.assertTrue(task.run())
+        self.assertEqual([], resize.calls)
+        self.assertEqual([], task.warnings)
+
+    def test_trigger_tasks_are_untouched(self):
+        # Auto-login and other trigger tasks must still run on any size.
+        task = self._task((1280, 720), opt_in=False)
+        resize = resizes_to(task.executor)
+        with mock.patch.object(game_size, "resize_to_fix", resize):
+            self.assertTrue(task.run())
+        self.assertEqual([], resize.calls)
+        self.assertEqual(1, task.ran)
+
+
+class BatchTest(unittest.TestCase):
+    def test_batch_fixes_the_size_once_then_runs_its_children(self):
+        try:
+            from src.tasks.DailyBatchTask import DailyBatchTask
+        except ImportError as exc:  # pragma: no cover - Windows-only imports
+            self.skipTest(str(exc))
+
+        found = executor(1600, 900)
+
+        class Batch(DailyBatchTask):
+            executor = found
+
+        batch = object.__new__(Batch)
+        batch.config = {"启用": True}
+        batch.info = {}
+        batch.log_info = mock.Mock()
+        batch.log_warning = mock.Mock()
+        batch.info_set = lambda key, value: batch.info.__setitem__(key, value)
+        batch._auto_login_pending = lambda: False
+        batch._take_run_mode = lambda mode: mode
+        batch._run_children = mock.Mock(return_value=True)
+        batch._begin_report = mock.Mock()
+        reset()
+        resize = resizes_to(found)
+        with (
+            mock.patch.object(game_size, "resize_to_fix", resize),
+            mock.patch("src.tasks.DailyBatchTask.run_report.finish"),
+        ):
+            self.assertTrue(batch.run())
+        self.assertEqual(1, len(resize.calls))
+        batch._run_children.assert_called_once()
+        self.assertIn("已自动调成 1920×1080", batch.info[game_size.NOTICE_KEY])
+        batch.log_warning.assert_not_called()
+
+    def test_batch_puts_the_window_back_after_its_children(self):
+        try:
+            from src.tasks.DailyBatchTask import DailyBatchTask
+        except ImportError as exc:  # pragma: no cover - Windows-only imports
+            self.skipTest(str(exc))
+
+        found = executor(1904, 1001)
+        put_back = PutBack()
+
+        class Batch(DailyBatchTask):
+            executor = found
+
+        batch = object.__new__(Batch)
+        batch.config = {"启用": True}
+        batch.info = {}
+        batch.log_info = mock.Mock()
+        batch.log_warning = mock.Mock()
+        batch.info_set = lambda key, value: batch.info.__setitem__(key, value)
+        batch._auto_login_pending = lambda: False
+        batch._take_run_mode = lambda mode: mode
+        batch._run_children = mock.Mock(
+            side_effect=lambda _mode: not put_back.entries  # still resized meanwhile
+        )
+        batch._begin_report = mock.Mock()
+        reset()
+        with (
+            mock.patch.object(game_size, "resize_to_fix", remembering(found)),
+            mock.patch.object(game_size, "put_back", put_back),
+            mock.patch("src.tasks.DailyBatchTask.run_report.finish"),
+        ):
+            self.assertTrue(batch.run())
+        self.assertEqual(1, len(put_back.entries))
+
+
+if __name__ == "__main__":
+    unittest.main()
