@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="icons/icon.png" alt="YES-BD2" width="140">
+  <img src="icons/icon.png" alt="YES-Etheria" width="140">
 </p>
 
-<h1 align="center">YES-BD2</h1>
+<h1 align="center">YES-Etheria</h1>
 
 <p align="center"><b>도구를 열고 버튼 하나만 누르면 브라운더스트2 일일 콘텐츠가 끝납니다.</b></p>
 
@@ -11,14 +11,14 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/fromzero1501/YES-BD2/releases/latest"><img src="https://img.shields.io/github/v/release/fromzero1501/YES-BD2?label=%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C&color=8b7fd6" alt="다운로드"></a>
+  <a href="https://github.com/fromzero1501/YES-Etheria/releases/latest"><img src="https://img.shields.io/github/v/release/fromzero1501/YES-Etheria?label=%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C&color=8b7fd6" alt="다운로드"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-8b7fd6" alt="Windows">
   <img src="https://img.shields.io/badge/1080p%20%7C%202K%20%7C%204K-8b7fd6" alt="1080p 2K 4K">
   <a href="./LICENSE"><img src="https://img.shields.io/badge/GPL--3.0-8b7fd6" alt="GPL-3.0"></a>
 </p>
 
 > [!IMPORTANT]
-> **플레이어는 [Releases](https://github.com/fromzero1501/YES-BD2/releases/latest)에서 `yes-bd2-win32-online-setup.exe`를 내려받아 설치하세요.** `Source code`와 초록색 **Code → Download ZIP**은 소스 코드이며 설치 파일이 아닙니다.
+> **플레이어는 [Releases](https://github.com/fromzero1501/YES-Etheria/releases/latest)에서 `yes-etheria-win32-online-setup.exe`를 내려받아 설치하세요.** `Source code`와 초록색 **Code → Download ZIP**은 소스 코드이며 설치 파일이 아닙니다.
 >
 > **브라운더스트2 PC 버전(데스크톱 앱) 전용입니다.** 모바일과 에뮬레이터는 지원하지 않습니다.
 >
@@ -56,7 +56,7 @@
 
 ## 3단계로 시작
 
-1. [Releases](https://github.com/fromzero1501/YES-BD2/releases/latest)에서 **`yes-bd2-win32-online-setup.exe`**(약 5 MB)를 받아 설치합니다. 설치 중에 나머지를 내려받으므로 인터넷에 연결해 두세요. "Windows의 PC 보호" 창이 뜨면 **추가 정보 → 실행**을 누르세요(설치 파일에 코드 서명이 없어 새 버전에서는 이 경고가 나옵니다).
+1. [Releases](https://github.com/fromzero1501/YES-Etheria/releases/latest)에서 **`yes-etheria-win32-online-setup.exe`**(약 5 MB)를 받아 설치합니다. 설치 중에 나머지를 내려받으므로 인터넷에 연결해 두세요. "Windows의 PC 보호" 창이 뜨면 **추가 정보 → 실행**을 누르세요(설치 파일에 코드 서명이 없어 새 버전에서는 이 경고가 나옵니다).
 2. 게임 언어를 **중국어 간체**로, 그래픽을 FHD로 설정합니다.
 3. 도구를 열고 **일일 일괄 실행**을 누릅니다. 게임이 꺼져 있으면 켤지 먼저 물어봅니다.
 
@@ -100,7 +100,7 @@
 |---|---|
 | 게임을 찾지 못함 | 먼저 게임을 켜세요. 기본 위치가 아닌 곳에 설치했다면 아래 "소스로 실행"의 경로 설정을 참고하세요 |
 | 화면을 인식하지 못함 | 게임 언어가 중국어 간체인지, 16:9인지, 게임을 가리는 것이 없는지 확인하세요 |
-| 특정 항목이 계속 실패함 | 오늘 리포트에서 실패 원인과 스크린샷을 확인하고 [Issues](https://github.com/fromzero1501/YES-BD2/issues)에 알려 주세요 |
+| 특정 항목이 계속 실패함 | 오늘 리포트에서 실패 원인과 스크린샷을 확인하고 [Issues](https://github.com/fromzero1501/YES-Etheria/issues)에 알려 주세요 |
 
 오늘 리포트의 스크린샷이 가장 도움이 됩니다. 게임 계정 정보가 보일 수 있으니 올리기 전에 확인하세요.
 
@@ -130,7 +130,7 @@
 | 상황 | 해결 방법 |
 |---|---|
 | 로그인 실패, 비밀번호가 틀림 | PIN이 아니라 계정 비밀번호 입력. Microsoft 계정은 Microsoft 비밀번호. Windows Hello만 허용이면 먼저 '대신 끄기' |
-| '516' 또는 '서버에 대한 원격 액세스를 사용할 수 없음 / 원격 컴퓨터가 꺼져 있음' | 분신에 연결하지 못한 것이며 비밀번호 문제가 아닙니다. 순서대로: 도구를 다시 열고 다시 누르기 → PC 재시작 후 다시 시도(설정 직후에는 자주 필요) → 최적화·경량화 도구나 RDP Wrapper를 쓴 PC에서는 안 될 수 있습니다. 그래도 안 되면 `%LOCALAPPDATA%\bd2-auto\clone-desktop\viewer.log`을 첨부해 [Issues](https://github.com/fromzero1501/YES-BD2/issues)에 알려 주세요 |
+| '516' 또는 '서버에 대한 원격 액세스를 사용할 수 없음 / 원격 컴퓨터가 꺼져 있음' | 분신에 연결하지 못한 것이며 비밀번호 문제가 아닙니다. 순서대로: 도구를 다시 열고 다시 누르기 → PC 재시작 후 다시 시도(설정 직후에는 자주 필요) → 최적화·경량화 도구나 RDP Wrapper를 쓴 PC에서는 안 될 수 있습니다. 그래도 안 되면 `%LOCALAPPDATA%\bd2-auto\clone-desktop\viewer.log`을 첨부해 [Issues](https://github.com/fromzero1501/YES-Etheria/issues)에 알려 주세요 |
 | 분신 프로그램이 사라짐 | 백신이 삭제했을 수 있습니다: `%LOCALAPPDATA%\bd2-auto\clone-desktop`을 신뢰 목록에 추가하고 다시 '처음 설정' |
 | PC가 종료되지 않음 | 먼저 X로 분신 창을 닫거나, 작업 관리자 → '사용자'에서 프로세스가 적은 같은 이름의 사용자를 로그아웃 |
 
@@ -140,8 +140,8 @@
 
 | 파일 | 설명 |
 |---|---|
-| `yes-bd2-win32-online-setup.exe` | **이 파일을 고르세요**. 약 5 MB, 나머지는 설치 중에 내려받으며 보통 더 빠름 |
-| `yes-bd2-win32-Full-setup.exe` | 오프라인용 전체 설치 파일, 용량이 큼. 설치 중에 인터넷을 쓸 수 없을 때만 |
+| `yes-etheria-win32-online-setup.exe` | **이 파일을 고르세요**. 약 5 MB, 나머지는 설치 중에 내려받으며 보통 더 빠름 |
+| `yes-etheria-win32-Full-setup.exe` | 오프라인용 전체 설치 파일, 용량이 큼. 설치 중에 인터넷을 쓸 수 없을 때만 |
 
 GitHub가 자동으로 붙이는 `Source code` 압축 파일과 `yes-bd2-win32.zip`은 설치 파일이 아니므로 받지 않아도 됩니다.
 
@@ -151,8 +151,8 @@ GitHub가 자동으로 붙이는 `Source code` 압축 파일과 `yes-bd2-win32.z
 소스로 실행하면 **자동 업데이트되지 않습니다**. `git pull`로 직접 업데이트하세요.
 
 ```powershell
-git clone https://github.com/fromzero1501/YES-BD2.git
-cd YES-BD2
+git clone https://github.com/fromzero1501/YES-Etheria.git
+cd YES-Etheria
 py -3.12 -m venv .venv
 .\.venv\Scripts\pip install -r requirements.txt
 .\start.bat
@@ -161,8 +161,8 @@ py -3.12 -m venv .venv
 게임이 기본 위치에 없으면 실행 전에 다음을 설정합니다.
 
 ```powershell
-$env:OK_BD2_LAUNCHER_PATH = "C:\Path\To\Browndust2Starter.exe"
-$env:OK_BD2_GAME_PATH = "D:\Path\To\BrownDust II.exe"
+$env:OK_Etheria_LAUNCHER_PATH = "C:\Path\To\Browndust2Starter.exe"
+$env:OK_Etheria_GAME_PATH = "D:\Path\To\BrownDust II.exe"
 ```
 
 의존성은 `pyproject.toml`과 `uv.lock`이 기준이며, `requirements*.txt`는 uv로 내보낸 파일이니 직접 수정하지 마세요.
@@ -178,7 +178,7 @@ $env:OK_BD2_GAME_PATH = "D:\Path\To\BrownDust II.exe"
 
 ## 감사의 말
 
-YES-BD2는 [GodRaymond233/ok-bd2](https://github.com/GodRaymond233/ok-bd2)를 바탕으로 만들었고, 프레임워크와 원클릭 업데이트는 [ok-script](https://github.com/ok-oldking/ok-script)에서 왔습니다. 다음 분들께도 감사드립니다.
+YES-Etheria는 [GodRaymond233/ok-bd2](https://github.com/GodRaymond233/ok-bd2)를 바탕으로 만들었고, 프레임워크와 원클릭 업데이트는 [ok-script](https://github.com/ok-oldking/ok-script)에서 왔습니다. 다음 분들께도 감사드립니다.
 
 - [BD2DB](https://browndust2-db.souseha.com/): 게임 내 명칭과 데이터
 - bilibili의 [時樂淵](https://space.bilibili.com/14949646)님: 교역 파밍 판매표

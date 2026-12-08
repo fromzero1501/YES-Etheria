@@ -8,7 +8,7 @@
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
-venv="${BD2_LINUX_VENV:-$HOME/.cache/bd2-linux-venv}"
+venv="${Etheria_LINUX_VENV:-$HOME/.cache/etheria-linux-venv}"
 if [ ! -x "$venv/bin/python" ]; then
   uv venv -q -p 3.12 "$venv"
   # requirements-dev.txt pins everything for win32; take the same versions

@@ -6,7 +6,7 @@ the AMX tile unit.  On some Windows machines with such a CPU that dies with
 0xC000001D (illegal instruction) at the first OCR call, before any Python
 error can be shown.
 
-Proven 2026-11-28 on GitHub's Windows Server 2025 runners (YES-BD2 Build,
+Proven 2026-11-28 on GitHub's Windows Server 2025 runners (YES-Etheria Build,
 v0.4.2/v0.4.17/v0.4.20): only the Xeon Platinum 8573C machines that expose
 AMX crash, every time; first kernel made was ``convolution,jit:
 avx10_1_512_amx``.  Same machine, same tests: ONEDNN_MAX_CPU_ISA=

@@ -34,8 +34,8 @@ SITE = "https://browndust2-db.souseha.com"
 DATA = Path(__file__).resolve().parents[1] / "src" / "tasks" / "fiend_hunt" / "data"
 OUT = DATA / "characters.json"
 PORTRAITS = DATA / "costumes"
-IMAGES = "https://image-bd2db.souseha.com/characters/{}.webp"
-SUMMON_IMAGES = "https://image-bd2db.souseha.com/summons/{}.webp"
+IMAGES = "https://image-etheriadb.souseha.com/characters/{}.webp"
+SUMMON_IMAGES = "https://image-etheriadb.souseha.com/summons/{}.webp"
 ELEMENTS = {"火": "fire", "水": "water", "風": "wind", "光": "light", "暗": "dark"}
 PORTRAIT_SIZE = 256  # souseha's own size: sharp at 200 % screen scaling (Leo 2026-10-06)
 

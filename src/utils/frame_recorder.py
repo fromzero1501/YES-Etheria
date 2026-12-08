@@ -6,7 +6,7 @@ brightness), every template and colour check can be measured for how much
 room it has before it fails, the way tests/test_brightness_margins.py does
 for the ones the tests already had frames for.
 
-Off unless the environment variable ``BD2_RECORD_FRAMES`` names a folder
+Off unless the environment variable ``Etheria_RECORD_FRAMES`` names a folder
 (players never set it; there is no setting in the app).  Then:
 
 - a frame is saved (PNG, at most 1920x1080 so a 4K run stays a few GB) when
@@ -29,7 +29,7 @@ import numpy as np
 
 from src.utils import image_io
 
-ENV = "BD2_RECORD_FRAMES"
+ENV = "Etheria_RECORD_FRAMES"
 MAX_FRAMES = 1500
 SAVE_MAX_SIZE = (1920, 1080)
 # Mean grey difference on a 1/16 thumbnail that counts as a new frame.
@@ -136,7 +136,7 @@ def _wrap_ocr(base_task_class) -> None:
 
 
 def install() -> None:
-    """Start recording when ``BD2_RECORD_FRAMES`` is set; no-op otherwise."""
+    """Start recording when ``Etheria_RECORD_FRAMES`` is set; no-op otherwise."""
     target = os.environ.get(ENV, "").strip()
     if not target or _state["dir"] is not None:
         return
@@ -144,8 +144,8 @@ def install() -> None:
     path.mkdir(parents=True, exist_ok=True)
     _state["dir"] = path
 
-    from src.tasks.BaseBD2Task import BaseBD2Task
+    from src.tasks.BaseEtheriaTask import BaseEtheriaTask
     from src.utils import task_vision
 
     _wrap_match_template(task_vision)
-    _wrap_ocr(BaseBD2Task)
+    _wrap_ocr(BaseEtheriaTask)

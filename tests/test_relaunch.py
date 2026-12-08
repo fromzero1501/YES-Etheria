@@ -20,13 +20,13 @@ class RelaunchEnvTest(unittest.TestCase):
         app = mock.Mock()
         with (
             mock.patch.object(relaunch.os, "name", "nt"),
-            mock.patch.dict(relaunch.os.environ, {"PYAPPIFY_PID": "1234", "OK_BD2_X": "1"}),
+            mock.patch.dict(relaunch.os.environ, {"PYAPPIFY_PID": "1234", "OK_Etheria_X": "1"}),
             mock.patch.object(relaunch.subprocess, "Popen") as popen,
         ):
             self.assertTrue(relaunch.relaunch(app))
         env = popen.call_args.kwargs["env"]
         self.assertNotIn("PYAPPIFY_PID", env)
-        self.assertEqual("1", env["OK_BD2_X"])
+        self.assertEqual("1", env["OK_Etheria_X"])
         app.quit.assert_called_once()
 
 

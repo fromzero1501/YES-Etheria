@@ -22,7 +22,7 @@ _BATTLE_COUNT = re.compile(r"自动战斗\s*(\d{1,3})\s*次")
 _FREE_POOL = re.compile(r"(?<![\d,.])(\d{1,4})\s*[/／]\s*(\d{1,2})(?!\d)")
 _THOUSANDS_COMMA = re.compile(r"(?<=\d),(?=\d{3}(?!\d))")
 # Free cocktails really pile up past 99: 273/40 (player v0.2.11 2026-10-24,
-# proven on the 问题摘要 frame) and 341/40 (YES-BD2 #98, v0.4.24 2026-12-01).
+# proven on the 问题摘要 frame) and 341/40 (YES-Etheria #98, v0.4.24 2026-12-01).
 # A run never needs more than 40, and money is guarded by the
 # 仅使用免费鲜血鸡尾酒 switch (checked on before every start; the game then
 # caps the count at the free pool), not by this number.
@@ -53,7 +53,7 @@ def parse_free_cocktails(text: object) -> int | None:
     """Free cocktails a from 'a/40' in the top bar; the paid pool follows it.
 
     a may be above 40 ("50/40", player 2026-10-18: rewards pile free
-    cocktails past the daily refill), even past 99 ("341/40", YES-BD2 #98);
+    cocktails past the daily refill), even past 99 ("341/40", YES-Etheria #98);
     倍数 x 场数 stays capped at 40 anyway."""
     match = _FREE_POOL.search(_THOUSANDS_COMMA.sub("", str(text)))
     if not match:

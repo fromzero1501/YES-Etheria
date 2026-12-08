@@ -1,4 +1,4 @@
-"""YES-BD2 #77: BitBlt capture must not keep thread-bound objects.
+"""YES-Etheria #77: BitBlt capture must not keep thread-bound objects.
 
 The crash: ok's BitBlt kept win32ui (MFC temporary) DC objects on the shared
 capture object; when the thread that made them ended they were freed, the

@@ -2,7 +2,7 @@
 速度可不可以再快一點」).
 
 Measured on Leo's 4K PC (copy of v0.3.22, nothing else running): ok's main
-window took 4.0 s and YES-BD2's own pages 2.0 s more.  Two things made it slow,
+window took 4.0 s and YES-Etheria's own pages 2.0 s more.  Two things made it slow,
 both for ok's old pages that the new window hides and never opens
 (src/ui/shell/install.py):
 
@@ -27,7 +27,7 @@ from ok import Logger
 
 logger = Logger.get_logger(__name__)
 
-PATCH_MARKER = "_ok_bd2_startup_speed"
+PATCH_MARKER = "_ok_etheria_startup_speed"
 
 # True while the main window is being built (see finish_building()).
 _building = True
@@ -38,7 +38,7 @@ def building() -> bool:
 
 
 def finish_building() -> None:
-    """The main window and YES-BD2's pages are built: later scroll areas
+    """The main window and YES-Etheria's pages are built: later scroll areas
     (dialogs) get ok's touch-scroll guard as before."""
     global _building
     _building = False
@@ -57,7 +57,7 @@ def _touch_scrolling_without_guard(original):
         viewport.setAttribute(Qt.WA_AcceptTouchEvents, True)
         QScroller.grabGesture(viewport, QScroller.ScrollerGestureType.TouchGesture)
 
-    enable_touch_scrolling._ok_bd2_original = original
+    enable_touch_scrolling._ok_etheria_original = original
     return enable_touch_scrolling
 
 
@@ -65,7 +65,7 @@ def install_touch_guard_skip() -> None:
     import ok.ui.qt.util.touch_scroll as touch_scroll
 
     original = touch_scroll.enable_touch_scrolling
-    if getattr(original, "_ok_bd2_original", None) is not None:
+    if getattr(original, "_ok_etheria_original", None) is not None:
         return
     patched = _touch_scrolling_without_guard(original)
     # Modules that did ``from ... import enable_touch_scrolling`` keep their own name.
@@ -106,7 +106,7 @@ def install_lazy_config_cards() -> None:
         self.sub_configs_controlled_keys = {}
         self.task = task
         self.reset_config = None
-        self._ok_bd2_pending_content = (
+        self._ok_etheria_pending_content = (
             task,
             config,
             default_config,
@@ -115,10 +115,10 @@ def install_lazy_config_cards() -> None:
         )
 
     def _build_pending(self):
-        pending = getattr(self, "_ok_bd2_pending_content", None)
+        pending = getattr(self, "_ok_etheria_pending_content", None)
         if pending is None:
             return
-        self._ok_bd2_pending_content = None
+        self._ok_etheria_pending_content = None
         # The task attribute may have been replaced after __init__ (TaskCard sets it).
         task = getattr(self, "task", None) or pending[0]
         build_content(self, task, *pending[1:])
@@ -132,7 +132,7 @@ def install_lazy_config_cards() -> None:
         return set_expand(self, isExpand)
 
     def _update_config(self):
-        if getattr(self, "_ok_bd2_pending_content", None) is not None:
+        if getattr(self, "_ok_etheria_pending_content", None) is not None:
             return  # built from the current config when the card opens
         return update_config(self)
 

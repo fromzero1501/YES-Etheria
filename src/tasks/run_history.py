@@ -23,7 +23,7 @@ from typing import Any
 from ok import Logger
 from ok.util.file import get_relative_path, read_json_file, write_json_file
 
-from src.tasks.BaseBD2Task import task_info_snapshot
+from src.tasks.BaseEtheriaTask import task_info_snapshot
 from src.utils import accounts
 from src.utils.game_day import DAILY_REFRESH_HOUR, GAME_TZ
 

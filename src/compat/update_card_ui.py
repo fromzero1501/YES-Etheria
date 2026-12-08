@@ -9,7 +9,7 @@ UPDATE_CARD_STATUS_WRAP_WIDTH = 260
 # RuntimeError。提前拦截并给出下载重装指引，避免把英文异常直接甩给用户。
 MIN_CHECK_UPDATES_LAUNCHER_VERSION = (1, 2, 2)
 
-PATCH_MARKER = "_ok_bd2_update_card_ui_enabled"
+PATCH_MARKER = "_ok_etheria_update_card_ui_enabled"
 
 # 状态标签左右内边距补偿，避免定宽后末字贴边。
 _STATUS_HORIZONTAL_PADDING = 8
@@ -42,7 +42,7 @@ def _too_old_message(version) -> str:
 
 # 工具不是从启动器打开、也找不到启动器（例如源码版）时，pyappify 只会抛
 # 「pyappify_version: None」的英文错误；改成告诉玩家怎么做。
-NO_LAUNCHER_MESSAGE = "这个窗口不是从 YES-BD2 启动器打开的，没办法检查更新。请关掉工具，从桌面的 YES-BD2 打开后再检查。"
+NO_LAUNCHER_MESSAGE = "这个窗口不是从启动器打开的，没办法检查更新。请关掉工具，从桌面的 yesEtheria 打开后再检查。"
 
 
 def status_width_for_text(label, message: str) -> int:

@@ -10,7 +10,7 @@ fired (Leo 「我說的10秒沒反應就退出或esc 這時候竟然沒有用上
 
 Leo 2026-10-22: run away from such a battle 「判定進戰鬥 就直接按esc 1秒按一下
 最多按4下 看到有逃跑就不按」「逃跑完一樣繼續該圖的跑圖流程」
-(``BaseBD2Task.leave_field_battle``).  The result screen is closed by
+(``BaseEtheriaTask.leave_field_battle``).  The result screen is closed by
 ``known_popups.pick`` (「离开」) wherever a popup is closed.
 """
 

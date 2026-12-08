@@ -1,20 +1,20 @@
-"""让「yes-bd2」捷径也先开启动器，玩家点哪个图示都会先更新。
+"""让「yes-etheria」捷径也先开启动器，玩家点哪个图示都会先更新。
 
-PyAppify 启动器每次开工具后，会在开始菜单写一个「yes-bd2」捷径（用工具
+PyAppify 启动器每次开工具后，会在开始菜单写一个「yes-etheria」捷径（用工具
 的图示），桌面上有同名捷径也会改写；但这个捷径直接用 Python 开工具，
-完全跳过启动器，所以不会自动更新，检查更新也问不到（YES-BD2 issue #2；
+完全跳过启动器，所以不会自动更新，检查更新也问不到（YES-Etheria issue #2；
 Leo 4K 10-09 实际点开确认）。启动器是别人的程序，没法改它写捷径的方式，
 只能由工具在启动器写完之后（它在工具开起来 10 秒内写）把目标换成
 启动器 exe，图示留着（Leo 10-09：只让启动器带这个图示，避免点错）。
 
 只在安装版、不在桌面分身里做；源码版找不到启动器就什么都不做。
 
-桌面上多出来的「yes-bd2 启动器」：启动器每次开工具，只要桌面有「yes-bd2」
-捷径，就会在旁边再写一个「yes-bd2 启动器」（启动器语言换过，名字就变成
+桌面上多出来的「yes-etheria 启动器」：启动器每次开工具，只要桌面有「yes-etheria」
+捷径，就会在旁边再写一个「yes-etheria 启动器」（启动器语言换过，名字就变成
 「啟動器」「Launcher」……，越积越多）。玩家删掉，下次开又出现（玩家回报
-11-02「桌面有三个快捷」）。把「yes-bd2」改成开启动器之后，两个捷径开的是
-同一个东西，所以只留「yes-bd2」，把指向同一个启动器的「启动器」捷径删掉。
-桌面没有「yes-bd2」时不删（玩家自己只留启动器那个，启动器也不会再写）。
+11-02「桌面有三个快捷」）。把「yes-etheria」改成开启动器之后，两个捷径开的是
+同一个东西，所以只留「yes-etheria」，把指向同一个启动器的「启动器」捷径删掉。
+桌面没有「yes-etheria」时不删（玩家自己只留启动器那个，启动器也不会再写）。
 """
 
 from __future__ import annotations
@@ -49,7 +49,7 @@ LAUNCHER_NAME_FORMS = (
 
 
 def is_launcher_shortcut_name(file_name: str, app_name: str) -> bool:
-    """「yes-bd2 启动器.lnk」各语言的名字，含 Windows 复制出来的「 (2)」。"""
+    """「yes-etheria 启动器.lnk」各语言的名字，含 Windows 复制出来的「 (2)」。"""
     stem, ext = os.path.splitext(file_name)
     if ext.casefold() != ".lnk":
         return False
@@ -60,7 +60,7 @@ def is_launcher_shortcut_name(file_name: str, app_name: str) -> bool:
 def long_path(path: str) -> str:
     """The long form of a short (8.3) name such as RUNNER~1:
     a shortcut keeps the long form, so the two never read equal otherwise
-    (YES-BD2 Build v0.2.28 2026-11-02: the launcher in the runner's 8.3
+    (YES-Etheria Build v0.2.28 2026-11-02: the launcher in the runner's 8.3
     temp folder, its shortcuts not removed).  Unchanged when not on Windows
     or when the path does not exist."""
     if os.name != "nt" or not path:
@@ -95,7 +95,7 @@ def _shell_link_target(link: Path) -> str:
 
 def link_target(link: Path, shell) -> str:
     """WScript.Shell only opens names in the system code page: on a 繁中
-    Windows 「yes-bd2 启动器.lnk」 reads as an empty shortcut (Leo 4K 11-02,
+    Windows 「yes-etheria 启动器.lnk」 reads as an empty shortcut (Leo 4K 11-02,
     the 简体 duplicate stayed on the desktop).  IShellLinkW first."""
     try:
         target = _shell_link_target(link)
@@ -107,7 +107,7 @@ def link_target(link: Path, shell) -> str:
 
 
 def extra_launcher_shortcuts(desktop: Path, launcher: Path, app_name: str, shell) -> list[Path]:
-    """桌面上跟「yes-bd2」重复的启动器捷径；「yes-bd2」本身不开启动器时为空。"""
+    """桌面上跟「yes-etheria」重复的启动器捷径；「yes-etheria」本身不开启动器时为空。"""
     main = desktop / f"{app_name}.lnk"
     if not main.is_file():
         return []

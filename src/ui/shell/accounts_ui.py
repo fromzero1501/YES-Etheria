@@ -292,12 +292,6 @@ class AccountMenu(QWidget):
             avatar.set_account(account)
             line.addWidget(avatar)
             line.addWidget(_plain(display_name(account), "h3"), 1)
-            progress = data.map_progress(account.id)
-            if progress is not None and progress.cards:
-                line.addWidget(
-                    Text(tf("跑图 {done}/{total}", done=progress.cards_done,
-                            total=len(progress.cards)), "muted")
-                )
             if account.id == current:
                 row.set_current(True)
                 tick = QLabel()

@@ -43,9 +43,9 @@ class UpdateTest(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         root = Path(folder.name)
-        self.exe = root / "yes-bd2.exe"
+        self.exe = root / "yes-etheria.exe"
         self.exe.write_bytes(b"")
-        self.app_dir = root / "data" / "apps" / "yes-bd2"
+        self.app_dir = root / "data" / "apps" / "yes-etheria"
         self.working = self.app_dir / "working"
         self.working.mkdir(parents=True)
         self.set_app(current_version="v0.2.9", update_state="idle")
@@ -99,7 +99,7 @@ class UpdateTest(unittest.TestCase):
         self.assertFalse(self.retry(NOW + timedelta(minutes=10)))
 
     def test_the_run_after_the_update_is_the_slot_that_fired(self):
-        # YES-BD2 #64: the slot (its 帳號) is the one at the first open.
+        # YES-Etheria #64: the slot (its 帳號) is the one at the first open.
         self.addCleanup(setattr, scheduled_update.scheduled_start, "opened_at", None)
         self.hand()
         scheduled_update.take_pending(now=NOW + timedelta(minutes=40), run=self.windows.run)

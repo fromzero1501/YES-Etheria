@@ -36,7 +36,7 @@ class ImageIoPathTests(unittest.TestCase):
         image = np.zeros((6, 8, 4), dtype=np.uint8)
         image[:, :4] = (10, 200, 30, 255)
         with tempfile.TemporaryDirectory() as tmp:
-            folder = Path(tmp) / "OneDrive" / "桌面" / "yes-bd2"
+            folder = Path(tmp) / "OneDrive" / "桌面" / "yes-etheria"
             folder.mkdir(parents=True)
             png = folder / "pvp-medals.png"
             self.assertTrue(image_io.write(png, image))

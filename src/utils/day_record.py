@@ -20,11 +20,12 @@ def _path(relative: Path) -> Path:
 
 
 def game_day() -> str:
-    from datetime import datetime
+    from datetime import datetime, timedelta, timezone
 
-    from src.tasks.map_trade.progress import UTC_PLUS_8, daily_cycle_key
+    from src.utils.game_day import DAILY_REFRESH_HOUR
 
-    return daily_cycle_key(datetime.now(UTC_PLUS_8))
+    utc_plus_8 = timezone(timedelta(hours=8), name="UTC+8")
+    return (datetime.now(utc_plus_8) - timedelta(hours=DAILY_REFRESH_HOUR)).date().isoformat()
 
 
 def done_today(relative: Path) -> bool:

@@ -21,7 +21,7 @@ from __future__ import annotations
 
 from ok import CannotFindException
 
-from src.tasks.BD2OneTimeTask import BD2OneTimeTask
+from src.tasks.EtheriaOneTimeTask import EtheriaOneTimeTask
 from src.tasks.etheria.common import EtheriaTaskMixin, normalize_ocr_text
 
 TASK_NAME = "异界纪行"
@@ -64,7 +64,7 @@ POPUP_WAIT = 6.0
 CLAIM_WAIT = 8.0
 
 
-class JourneyTask(EtheriaTaskMixin, BD2OneTimeTask):
+class JourneyTask(EtheriaTaskMixin, EtheriaOneTimeTask):
     takeover = True
     failure_retry = 1        # 领奖类幂等
     frozen_retry = True      # 纯签到：冻死重来只是重新签一遍

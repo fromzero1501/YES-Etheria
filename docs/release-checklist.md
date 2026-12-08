@@ -27,9 +27,9 @@ For one-time PyAppify/GitHub Actions/CNB setup, see
 
 ```powershell
 git add .
-git commit -m "Initial YES-BD2 release"
+git commit -m "Initial YES-Etheria release"
 git branch -M main
-git remote add origin https://github.com/fromzero1501/YES-BD2.git
+git remote add origin https://github.com/fromzero1501/YES-Etheria.git
 git push -u origin main
 git tag v0.1.0
 git push origin v0.1.0

@@ -37,7 +37,7 @@ class BuildWorkflowTest(unittest.TestCase):
         # Leo 2026-10-08: the China/Global split only chose the update source;
         # every install now updates from GitHub, so one installer is built.
         self.assertIn("          - profile: Full", self.workflow)
-        self.assertIn("yes-bd2-win32-Full-setup.exe", self.workflow)
+        self.assertIn("yes-etheria-win32-Full-setup.exe", self.workflow)
         self.assertNotIn("China", self.workflow)
         self.assertNotIn("Global", self.workflow)
         self.assertEqual(1, self.pyappify_config.count("  - name: "))
@@ -135,14 +135,14 @@ class BuildWorkflowTest(unittest.TestCase):
         self.assertIn('icon: "icons/icon.png"', self.pyappify_config)
         self.assertTrue((ROOT / "icons" / "icon.png").is_file())
 
-    def test_launcher_links_point_to_yes_bd2(self):
+    def test_launcher_links_point_to_yes_etheria(self):
         # Leo 10-09: the launcher footer link is dropped altogether; the app
-        # name's link still goes to YES-BD2.
+        # name's link still goes to YES-Etheria.
         script = (ROOT / "scripts" / "prepare_pyappify_launcher.ps1").read_text(
             encoding="utf-8"
         )
         self.assertIn(
-            'website: "https://github.com/fromzero1501/YES-BD2"', self.pyappify_config
+            'website: "https://github.com/fromzero1501/YES-Etheria"', self.pyappify_config
         )
         self.assertIn("'{appVersion && null}'", script)
         self.assertNotIn('<Link href=', script.split("$footerLink,", 1)[1])
@@ -186,7 +186,7 @@ class BuildWorkflowTest(unittest.TestCase):
         # not be asked to touch their security software).
         self.assertIn('${AndIfNot} ${FileExists} "$INSTDIR\\data\\*.*"', script)
         # A folder the installer can't write to is caught on the folder page.
-        self.assertIn('FileOpen $R6 "$INSTDIR\\yes-bd2-write-test.tmp" w', script)
+        self.assertIn('FileOpen $R6 "$INSTDIR\\yes-etheria-write-test.tmp" w', script)
         pyappify = (ROOT / "pyappify.yml").read_text(encoding="utf-8")
         self.assertIn("show_add_defender: false", pyappify)
 
@@ -215,7 +215,7 @@ class BuildWorkflowTest(unittest.TestCase):
 
     def test_launcher_updates_through_the_relay_when_github_is_unreachable(self):
         # Leo 10-20: players who can't reach GitHub shouldn't have to set
-        # anything up. GitHub first, then YES-BD2's own relay.
+        # anything up. GitHub first, then YES-Etheria's own relay.
         script = (ROOT / "scripts" / "prepare_pyappify_launcher.ps1").read_text(
             encoding="utf-8"
         )
@@ -324,16 +324,16 @@ class BuildWorkflowTest(unittest.TestCase):
             return (repo / "release-notes.md").read_text(encoding="utf-8-sig")
 
     def test_release_notes_for_the_first_release(self):
-        notes = self._release_notes([("YES-BD2", "v0.1.1")], "v0.1.1")
+        notes = self._release_notes([("YES-Etheria", "v0.1.1")], "v0.1.1")
 
-        self.assertIn("## YES-BD2 v0.1.1", notes)
+        self.assertIn("## YES-Etheria v0.1.1", notes)
         self.assertIn("第一个公开版本", notes)
-        self.assertIn("releases/download/v0.1.1/yes-bd2-win32-Full-setup.exe", notes)
+        self.assertIn("releases/download/v0.1.1/yes-etheria-win32-Full-setup.exe", notes)
 
     def test_release_notes_list_the_changes_since_the_previous_tag(self):
         notes = self._release_notes(
             [
-                ("YES-BD2", "v0.1.1"),
+                ("YES-Etheria", "v0.1.1"),
                 ("修好跑商", None),
                 ("魔獸戰加快", "v0.1.2"),
             ],
@@ -343,13 +343,13 @@ class BuildWorkflowTest(unittest.TestCase):
         self.assertIn("### 更新内容 v0.1.1 -> v0.1.2", notes)
         self.assertIn("- 修好跑商", notes)
         self.assertIn("- 魔獸戰加快", notes)
-        self.assertNotIn("- YES-BD2", notes)
+        self.assertNotIn("- YES-Etheria", notes)
 
     def test_release_notes_leave_out_maintenance_and_split_joined_notes(self):
         maintenance = "开发和测试调整，不影响工具使用"
         notes = self._release_notes(
             [
-                ("YES-BD2", "v0.1.1"),
+                ("YES-Etheria", "v0.1.1"),
                 (maintenance, None),
                 (maintenance, None),
                 ("修好跑商；角色名单新增：乙", "v0.1.2"),

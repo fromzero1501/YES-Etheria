@@ -231,8 +231,8 @@ jobs:
         shell: pwsh
         run: |
           $required = @(
-            "pyappify_dist/yes-bd2-win32-Full-setup.exe",
-            "pyappify_dist/yes-bd2-win32-online-setup.exe",
+            "pyappify_dist/yes-etheria-win32-Full-setup.exe",
+            "pyappify_dist/yes-etheria-win32-online-setup.exe",
             "pyappify_dist/yes-bd2-win32.zip",
             "pyappify_dist/win32_sha256.txt"
           )
@@ -278,8 +278,8 @@ jobs:
           - profile: Full
             artifact_name: release-assets-Full
             asset_paths: |
-              pyappify_dist/yes-bd2-win32-Full-setup.exe
-              pyappify_dist/yes-bd2-win32-online-setup.exe
+              pyappify_dist/yes-etheria-win32-Full-setup.exe
+              pyappify_dist/yes-etheria-win32-online-setup.exe
               pyappify_dist/yes-bd2-win32.zip
               pyappify_dist/win32_sha256.txt
     env:
@@ -343,8 +343,8 @@ jobs:
         shell: pwsh
         run: |
           $required = @(
-            "pyappify_dist/yes-bd2-win32-Full-setup.exe",
-            "pyappify_dist/yes-bd2-win32-online-setup.exe",
+            "pyappify_dist/yes-etheria-win32-Full-setup.exe",
+            "pyappify_dist/yes-etheria-win32-online-setup.exe",
             "pyappify_dist/yes-bd2-win32.zip",
             "pyappify_dist/win32_sha256.txt"
           )

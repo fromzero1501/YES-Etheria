@@ -232,7 +232,7 @@ def _check_begun(rechecks: int = 0) -> None:
     from src.ui.shell import actions
 
     # Reported as not run: it must not start later either, when the game is
-    # opened (YES-BD2 #70).
+    # opened (YES-Etheria #70).
     actions.cancel_login_wait()
     waited = WATCHDOG_MINUTES + rechecks * WATCHDOG_RECHECK_MINUTES
     report_failure(NO_LOGIN_NOTE.format(m=waited))
@@ -568,7 +568,7 @@ class _Gear(QAbstractButton):
 
 class TaskPickDialog(Floating):
     """What one slot runs, in a window of its own (Leo 2026-10-29 「也要選擇
-    該時段進行的任務」「跳出視窗 選擇」): which 帳號 (YES-BD2 #64, only with
+    該時段進行的任務」「跳出視窗 選擇」): which 帳號 (YES-Etheria #64, only with
     two or more), and the slot's own ticks, starting from that 帳號's (Leo
     2026-10-29 「按帳號勾選不要 全選全不選用打勾的 放上面」)."""
 

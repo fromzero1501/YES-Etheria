@@ -23,9 +23,7 @@ from PySide6.QtGui import QImage, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import QAbstractButton, QDialog, QLabel, QSizePolicy, QWidget
 
 from src.tasks import problem_report, run_report
-from src.tasks.DailyBatchTask import MAP_CHILD_KEY
-from src.tasks.BaseBD2Task import task_info_snapshot
-from src.tasks.map_trade import account_check
+from src.tasks.BaseEtheriaTask import task_info_snapshot
 from src.ui.shell import (
     accounts_ui,
     actions,
@@ -44,7 +42,6 @@ from src.ui.shell.page import Page
 from src.ui.shell.problem_page import ProblemCard
 from src.utils import accounts
 from src.ui.shell.safe import guarded
-from src.ui.shell.trade_line import TradeLine
 from src.ui.shell.widgets import (
     Alert,
     SHADOW_MARGINS,
@@ -388,13 +385,11 @@ class RunRow(QWidget):
         self.note.hide()
         texts.addWidget(self.name)
         texts.addWidget(self.note)
-        self.trade = TradeLine()
-        texts.addWidget(self.trade)
         layout.addLayout(texts, 1)
         self.time = Text("", "muted")
         layout.addWidget(self.time, 0, Qt.AlignTop)
 
-    def set(self, state: str, note: str, time_text: str, trade: dict | None = None) -> None:
+    def set(self, state: str, note: str, time_text: str) -> None:
         if state != self._state:
             self._state = state
             self.update()
@@ -403,7 +398,6 @@ class RunRow(QWidget):
         self.note.set_text(note)
         self.note.setVisible(bool(note))
         self.note.set_role("bad" if state == "fail" else "muted")
-        self.trade.set_trade(trade)
         self.time.set_text(time_text)
 
     def paintEvent(self, _event):
@@ -450,7 +444,7 @@ class Timeline(Card):
                 time_text = fmt_clock(row["duration"])
             else:
                 time_text = ""
-            widget.set(state, str(row.get("note") or ""), time_text, row.get("trade"))
+            widget.set(state, str(row.get("note") or ""), time_text)
 
 
 class PictureDialog(QDialog):
@@ -799,10 +793,6 @@ class HomePage(Page):
         layout.addWidget(self.hero)
 
         stats, grid = grid_container(200, 12, 3)
-        # 2026-12-07 yesEtheria: 跑图页已隐藏，「本周跑图」卡不再上墙（点击会成死链）。
-        # 卡片对象仍保留，它的刷新代码还在写它，避免 refresh 路径报错。
-        self.map_card = StatCard("map", "本周跑图", "map", lambda: self._navigate("map"))
-        self.map_card.setVisible(False)
         # Leo 2026-10-05: not only the last run; the card opens 今日报表.
         self.last_card = StatCard(
             "list-checks", "今日报表", "plain", lambda: self._navigate("report")
@@ -839,8 +829,6 @@ class HomePage(Page):
         self._tile_keys: list[str] = []
         self._tiles: dict[str, BoardTile] = {}
         self._moving: QParallelAnimationGroup | None = None
-        # (when, account id, progress): a switched account reads its own.
-        self._map_cache: tuple[float, str, object] = (0.0, "", None)
 
     def _refresh_idle(self) -> None:
         self.set_eyebrow("")
@@ -901,23 +889,6 @@ class HomePage(Page):
             self.hero_title.set_text("马上自动开始一键日常")
             self.hero_sub.set_text(tf("{n} 秒后开始，不想跑就按「取消自动开始」", n=left))
 
-        stamp, cached_for, progress = self._map_cache
-        account_id = accounts.current_id()
-        if time.time() - stamp > 15 or cached_for != account_id:
-            progress = data.map_progress()
-            self._map_cache = (time.time(), account_id, progress)
-        if progress is not None and progress.cards:
-            cards = len(progress.cards)
-            self.map_card.set(
-                str(progress.cards_done),
-                tf("/ {n} 张卡带", n=cards),
-                progress.cards_done / cards,
-                tf("地图 {done} / {total} 张", done=progress.maps_done, total=progress.maps_total),
-                progress.cards_done == cards,
-            )
-        else:
-            self.map_card.set("-", "", 0, "还没有跑图记录")
-
         from src.tasks import run_log
 
         groups = run_log.group_by_task(run_log.entries())
@@ -953,7 +924,6 @@ class HomePage(Page):
                     child,
                     on_click=lambda key=child.key: self._open_task("daily", key),
                     on_include=self._set_included,
-                    on_move=self._move_map if child.key == MAP_CHILD_KEY else None,
                 )
                 (self.week_tiles if child.weekly else self.tiles).addWidget(tile)
                 self._tiles[child.key] = tile
@@ -964,10 +934,7 @@ class HomePage(Page):
         self.week_note.set_text(
             tf("跑过会自动取消勾选，每周{weekday} {time} 自动勾回来", **data.weekly_reset_parts())
         )
-        map_first = data.map_first()
-        has_map = MAP_CHILD_KEY in self._tiles
-        self.map_order.setVisible(has_map)
-        self.map_order.set_text("跑图顺序：最先跑" if map_first else "跑图顺序：最后跑")
+        self.map_order.setVisible(False)
         if self._moving is not None:
             return  # the cards are sliding; the next refresh fills them in
         for child in children:
@@ -987,74 +954,6 @@ class HomePage(Page):
                 tile.set_state("off", "不在一键日常里")
             else:
                 tile.set_state("wait", "本周未完成" if child.weekly else "未完成")
-
-    def _move_map(self) -> None:
-        """每周跑图 to the front of 一键日常, or back to the end (Leo 2026-10-21).
-
-        Every card slides from where it was to its new place; the 每周跑图
-        card hops over the others and glows when it lands.
-        """
-        tile = self._tiles.get(MAP_CHILD_KEY)
-        if tile is None or self._moving is not None:
-            return
-        first = not data.map_first()
-        if not data.set_map_first(first):
-            return
-        cards = [tile for tile in self._tiles.values() if not tile.child.weekly]
-        before = {card: card.pos() for card in cards}
-        self.tiles.move_widget(tile, 0 if first else -1)
-        # Lay out now (not on the next event) so the cards can be put back and slid.
-        self.tiles.activate()
-        batch = data.task_by_name(data.DAILY_BATCH)
-        self._tile_keys = [child.key for child in data.batch_cards(batch)]
-        tile.order.set_first(first)
-        self.map_order.set_text("跑图顺序：最先跑" if first else "跑图顺序：最后跑")
-
-        group = QParallelAnimationGroup(self)
-        order = cards if first else list(reversed(cards))
-        for index, card in enumerate(order):
-            start, end = before[card], card.pos()
-            if start == end or card is tile:
-                continue
-            card.move(start)
-            # A small ripple: the cards nearest the gap move first.
-            steps = QSequentialAnimationGroup(group)
-            steps.addAnimation(QPauseAnimation(60 + 14 * index, steps))
-            slide = QPropertyAnimation(card, b"pos", steps)
-            slide.setStartValue(start)
-            slide.setEndValue(end)
-            slide.setDuration(380)
-            slide.setEasingCurve(QEasingCurve.OutCubic)
-            steps.addAnimation(slide)
-            group.addAnimation(steps)
-        start, end = before[tile], tile.pos()
-        if start != end:
-            tile.raise_()
-            tile.move(start)
-            hop = QVariantAnimation(group)
-            hop.setStartValue(0.0)
-            hop.setEndValue(1.0)
-            hop.setDuration(560)
-            hop.setEasingCurve(QEasingCurve.InOutCubic)
-
-            def step(value, start=start, end=end):
-                k = float(value)
-                lift = round(18 * math.sin(math.pi * k))
-                tile.move(start + (end - start) * k - QPoint(0, lift))
-
-            hop.valueChanged.connect(step)
-            group.addAnimation(hop)
-
-        def landed():
-            self._moving = None
-            self.tiles.setGeometry(self.tiles_box.contentsRect())
-            tile.flash()
-            self.refresh()
-
-        group.finished.connect(landed)
-        self._moving = group
-        group.start(QParallelAnimationGroup.DeleteWhenStopped)
-        self._say("每周跑图改成最先跑" if first else "每周跑图改成最后跑")
 
     def _say(self, text: str) -> None:
         try:
@@ -1082,7 +981,7 @@ class HomePage(Page):
     def _confirm(self, batch, clone: bool) -> str | None:
         """The pick-and-confirm window; the run mode on 开始, else ``None``.
         Changed checks are kept, like the home tiles' checks."""
-        from src.tasks.DailyBatchTask import RUN_MODE_ALL, RUN_MODE_INCOMPLETE
+        from src.ui.shell.batch_modes import RUN_MODE_ALL, RUN_MODE_INCOMPLETE
 
         if batch is None:
             return None
@@ -1138,7 +1037,7 @@ class HomePage(Page):
             self.refresh()
 
     def _start_batch(self, name: str, all_items: bool) -> None:
-        from src.tasks.DailyBatchTask import RUN_MODE_ALL, RUN_MODE_INCOMPLETE
+        from src.ui.shell.batch_modes import RUN_MODE_ALL, RUN_MODE_INCOMPLETE
 
         actions.start(
             data.task_by_name(name),
@@ -1153,26 +1052,6 @@ class HomePage(Page):
         # Another account's day: its own done items, ticks and last report.
         self._summary = None
         self._mode = ""
-        self.refresh()
-
-    def _ask_account(self) -> None:
-        """跑图 stopped because its records looked like another account's."""
-        try:
-            if not account_check.pending_flag():
-                return
-            account_check.clear_flag()
-            dialog = accounts_ui.MismatchDialog(self.window())
-            dialog.exec()
-            if dialog.choice == dialog.SAME:
-                # The player says this is the account: forget this week's
-                # 跑图 records (a copy is kept) and go by the screen.
-                from src.tasks.map_trade.progress import ProgressStore
-
-                ProgressStore().forget_collection_week()
-            elif dialog.choice == dialog.SWITCH:
-                self.account_chip.open_menu()
-        finally:
-            self._asking_account = False
         self.refresh()
 
     # ================================================================ running
@@ -1660,6 +1539,3 @@ class HomePage(Page):
             self._refresh_running(report, task)
         else:
             self._refresh_summary()
-        if mode != "run" and not self._asking_account and account_check.pending_flag():
-            self._asking_account = True
-            QTimer.singleShot(0, guarded("ask account", self._ask_account))

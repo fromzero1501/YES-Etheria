@@ -50,7 +50,7 @@ class NamesTest(unittest.TestCase):
 
     def test_running_reads_this_session(self):
         # The made-up pids are not real processes: on Windows the real
-        # ProcessIdToSessionId fails for them (YES-BD2 Build v0.2.30), so
+        # ProcessIdToSessionId fails for them (YES-Etheria Build v0.2.30), so
         # every pid answers session 1 here, Bandicam (pid 101) another session.
         def session_of(pid, ref):
             ref._obj.value = 2 if pid == 101 else 1

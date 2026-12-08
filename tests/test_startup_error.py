@@ -48,9 +48,9 @@ class StartupErrorTest(unittest.TestCase):
             mock.patch.object(ctypes, "windll", windll, create=True),
             mock.patch("src.utils.clone_desktop.in_clone", return_value=False),
         ):
-            main._show_startup_error("C:\\yes-bd2\\logs\\startup-error.log")
+            main._show_startup_error("C:\\yes-etheria\\logs\\startup-error.log")
         text = windll.user32.MessageBoxW.call_args.args[1]
-        self.assertIn("C:\\yes-bd2\\logs\\startup-error.log", text)
+        self.assertIn("C:\\yes-etheria\\logs\\startup-error.log", text)
 
     def test_no_message_box_on_the_clone_desktop_or_off_windows(self):
         windll = mock.MagicMock()

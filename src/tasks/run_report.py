@@ -175,7 +175,7 @@ def _log_row(row: dict, label: str | None) -> None:
 
 
 def add_trade(trade: dict) -> None:
-    """What the running trade sold and cooked, shown under its row (YES-BD2 #6).
+    """What the running trade sold and cooked, shown under its row (YES-Etheria #6).
 
     In a batch it goes on the running row; a single run's run-log entry
     picks it up when it ends.

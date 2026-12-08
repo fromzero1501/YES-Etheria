@@ -97,5 +97,8 @@ Desktop.ini
 *.bak-etb
 *.bak-rename
 *.bak-push
-# BD2 截图 fixtures：体积大（~92 MB），不入库
+# Etheria 截图 fixtures：体积大（~92 MB），不入库
 tests/fixtures/
+# ---- yesEtheria: 提权重启用的运行时依赖与进程文件（2026-12-08） ----
+/runtime/
+/elevate.pid

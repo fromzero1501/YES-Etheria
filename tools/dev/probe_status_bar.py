@@ -1,5 +1,5 @@
 """Check the in-game status bar on a real Windows PC with the game open
-(YES-BD2 #60).  Presses nothing in the game and leaves the foreground alone.
+(YES-Etheria #60).  Presses nothing in the game and leaves the foreground alone.
 
     python tools/dev/probe_status_bar.py <out dir>
 

@@ -19,7 +19,7 @@ from PySide6.QtWidgets import QWidget
 from src.ui.shrinkable_label import ShrinkableLabel
 from src.ui.wrap_layout import WrapLayout, wrap_container
 
-PATCH_MARKER = "_ok_bd2_about_tab_layout_enabled"
+PATCH_MARKER = "_ok_etheria_about_tab_layout_enabled"
 
 
 def _drain_widgets(layout) -> list[QWidget]:

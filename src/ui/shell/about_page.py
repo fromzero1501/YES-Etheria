@@ -41,8 +41,8 @@ logger = Logger.get_logger(__name__)
 
 ICON_FILE = Path(__file__).resolve().parents[3] / "icons" / "icon.png"
 
-# The public repository (YES-BD2, Leo 2026-10-08); empty hides the GitHub row.
-PROJECT_URL = "https://github.com/fromzero1501/YES-BD2"
+# The public repository (YES-Etheria, Leo 2026-10-08); empty hides the GitHub row.
+PROJECT_URL = "https://github.com/fromzero1501/YES-Etheria"
 
 NOTICE = (
     "这个工具免费、开源，不收任何费用。",
@@ -258,8 +258,8 @@ class AboutPage(Page):
         logo.setFixedSize(56, 56)
         top.addWidget(logo, 0, Qt.AlignVCenter)
         names = vbox(None, (0, 0, 0, 0), 2)
-        names.addWidget(Text(str(config.get("gui_title") or "YES-BD2"), "h1"))
-        names.addWidget(Text("BD2 自动日常", "muted"))
+        names.addWidget(Text(str(config.get("gui_title") or "yesEtheria"), "h1"))
+        names.addWidget(Text("伊瑟自动日常", "muted"))
         top.addLayout(names, 1)
         left.addLayout(top)
         left.addStretch(1)

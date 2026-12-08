@@ -137,7 +137,7 @@ class Slot:
     minute: int = 0
     days: list[int] = field(default_factory=lambda: list(range(7)))  # 0 = Monday
     on: bool = True
-    # Which 帳號 this slot runs, with its own ticks (YES-BD2 #64, Leo
+    # Which 帳號 this slot runs, with its own ticks (YES-Etheria #64, Leo
     # 2026-10-28: one 帳號 at one time, another at another); "" = the current one.
     account: str = ""
     # What it runs (Leo 2026-10-29 「也要選擇該時段進行的任務」): 一键日常's
@@ -533,8 +533,8 @@ def task_xml(
     return f"""<?xml version="1.0" encoding="UTF-16"?>
 <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
   <RegistrationInfo>
-    <Author>YES-BD2</Author>
-    <Description>YES-BD2 定时启动：打开工具并跑今天还没做的日常。在 YES-BD2 首页「定时启动」关掉就会删除。</Description>
+    <Author>yesEtheria</Author>
+    <Description>yesEtheria 定时启动：打开工具并跑今天还没做的日常。在 yesEtheria 首页「定时启动」关掉就会删除。</Description>
   </RegistrationInfo>
   <Triggers>{triggers}</Triggers>
   <Principals>

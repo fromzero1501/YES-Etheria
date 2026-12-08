@@ -48,7 +48,7 @@ class LauncherUpdateConfigTest(unittest.TestCase):
         with patch.dict(
             os.environ,
             {
-                "OK_BD2_LAUNCHER_EXE": (
+                "OK_Etheria_LAUNCHER_EXE": (
                     "PrimaryStarter.exe, FallbackStarter.exe"
                 )
             },
@@ -90,7 +90,7 @@ class LauncherUpdateConfigTest(unittest.TestCase):
         self.assertFalse(basic_options.default_config["Launch with DX11"])
         self.assertTrue(basic_options.config_type["Launch with DX11"]["hidden"])
         self.assertEqual(
-            (False, "YES-BD2 通过 Neowiz Starter 启动游戏，暂不支持由程序强制传递 DX11 参数。"),
+            (False, "YES-Etheria 通过 Neowiz Starter 启动游戏，暂不支持由程序强制传递 DX11 参数。"),
             basic_options.validator("Launch with DX11", True),
         )
         self.assertEqual((True, ""), basic_options.validator("Launch with DX11", False))
@@ -104,7 +104,7 @@ class LauncherUpdateConfigTest(unittest.TestCase):
     def test_config_exposes_download_link_for_update_errors(self):
         links = config["links"]["default"]
         self.assertEqual(
-            "https://github.com/fromzero1501/YES-BD2/releases/latest",
+            "https://github.com/fromzero1501/YES-Etheria/releases/latest",
             links["download"],
         )
 
@@ -115,7 +115,7 @@ class LauncherUpdateConfigTest(unittest.TestCase):
 
     def test_launcher_notice_uses_default_download_link(self):
         self.assertEqual(
-            "https://github.com/fromzero1501/YES-BD2/releases/latest",
+            "https://github.com/fromzero1501/YES-Etheria/releases/latest",
             launcher_download_url(config),
         )
 

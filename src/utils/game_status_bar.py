@@ -1,5 +1,5 @@
 """设置「游戏里显示执行状态」: a status bar on top of the game while a run is on
-(YES-BD2 #60, Leo 2026-10-28 「做一個執行中可以置頂在遊戲視窗的狀態欄」).
+(YES-Etheria #60, Leo 2026-10-28 「做一個執行中可以置頂在遊戲視窗的狀態欄」).
 
 The bar itself is ``src.ui.shell.game_status``.  This module only keeps the
 setting (off unless the player turns it on) and the bar's window handles, so

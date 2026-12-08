@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="icons/icon.png" alt="YES-BD2" width="140">
+  <img src="icons/icon.png" alt="YES-Etheria" width="140">
 </p>
 
-<h1 align="center">YES-BD2</h1>
+<h1 align="center">YES-Etheria</h1>
 
 <p align="center"><b>Open the tool, press one button, and your Brown Dust 2 dailies are done.</b></p>
 
@@ -11,14 +11,14 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/fromzero1501/YES-BD2/releases/latest"><img src="https://img.shields.io/github/v/release/fromzero1501/YES-BD2?label=download&color=8b7fd6" alt="Download"></a>
+  <a href="https://github.com/fromzero1501/YES-Etheria/releases/latest"><img src="https://img.shields.io/github/v/release/fromzero1501/YES-Etheria?label=download&color=8b7fd6" alt="Download"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-8b7fd6" alt="Windows">
   <img src="https://img.shields.io/badge/1080p%20%7C%202K%20%7C%204K-8b7fd6" alt="1080p 2K 4K">
   <a href="./LICENSE"><img src="https://img.shields.io/badge/GPL--3.0-8b7fd6" alt="GPL-3.0"></a>
 </p>
 
 > [!IMPORTANT]
-> **Players: download `yes-bd2-win32-online-setup.exe` from [Releases](https://github.com/fromzero1501/YES-BD2/releases/latest) and install it.** The `Source code` archives and the green **Code → Download ZIP** are the source code, not the installer.
+> **Players: download `yes-etheria-win32-online-setup.exe` from [Releases](https://github.com/fromzero1501/YES-Etheria/releases/latest) and install it.** The `Source code` archives and the green **Code → Download ZIP** are the source code, not the installer.
 >
 > **For the PC (desktop app) version of Brown Dust 2 only**; phones and emulators are not supported.
 >
@@ -56,7 +56,7 @@
 
 ## Start in three steps
 
-1. Download **`yes-bd2-win32-online-setup.exe`** (about 5 MB) from [Releases](https://github.com/fromzero1501/YES-BD2/releases/latest) and install it. It downloads the rest while installing, so stay online. If Windows shows "Windows protected your PC", click **More info → Run anyway** (the installer isn't code-signed, so new releases get this warning).
+1. Download **`yes-etheria-win32-online-setup.exe`** (about 5 MB) from [Releases](https://github.com/fromzero1501/YES-Etheria/releases/latest) and install it. It downloads the rest while installing, so stay online. If Windows shows "Windows protected your PC", click **More info → Run anyway** (the installer isn't code-signed, so new releases get this warning).
 2. Set the game language to **Simplified Chinese** and the graphics preset to FHD.
 3. Open the tool and press **Run All Dailies**. If the game isn't open, the tool asks whether to start it for you.
 
@@ -100,7 +100,7 @@
 |---|---|
 | Can't find the game | Open the game first. If it is installed somewhere unusual, see the path settings under "Run from source" below |
 | Can't recognise the screen | Check the game language is Simplified Chinese, the resolution is 16:9, and nothing covers the game |
-| One item keeps failing | Open Today's Report for the reason and screenshot, then tell us in [Issues](https://github.com/fromzero1501/YES-BD2/issues) |
+| One item keeps failing | Open Today's Report for the reason and screenshot, then tell us in [Issues](https://github.com/fromzero1501/YES-Etheria/issues) |
 
 A screenshot of Today's Report helps most. It may show your in-game account details, so check before posting.
 
@@ -130,7 +130,7 @@ To undo: Settings → "Undo Clone Desktop setup" → "Undo".
 | Problem | What to do |
 |---|---|
 | Sign-in fails, password rejected | Type the account password, not the PIN; for a Microsoft account use the Microsoft password; if only Windows Hello is allowed, press "Turn it off for me" first |
-| "516" or "Remote access to the server is not enabled / the remote computer is turned off" | The clone couldn't be reached; it's not a password problem. Try in order: reopen the tool and press again → restart the PC and try again (often needed right after setup) → PCs that used optimizer/cleanup tools or RDP Wrapper may not support it. If it still fails, open an [issue](https://github.com/fromzero1501/YES-BD2/issues) with `%LOCALAPPDATA%\bd2-auto\clone-desktop\viewer.log` |
+| "516" or "Remote access to the server is not enabled / the remote computer is turned off" | The clone couldn't be reached; it's not a password problem. Try in order: reopen the tool and press again → restart the PC and try again (often needed right after setup) → PCs that used optimizer/cleanup tools or RDP Wrapper may not support it. If it still fails, open an [issue](https://github.com/fromzero1501/YES-Etheria/issues) with `%LOCALAPPDATA%\bd2-auto\clone-desktop\viewer.log` |
 | The clone program is gone | An antivirus may have deleted it: add `%LOCALAPPDATA%\bd2-auto\clone-desktop` to its trusted list, then press "First-time setup" again |
 | The PC won't shut down | Close the clone window with X first, or in Task Manager → Users, sign out the same-named user with fewer processes |
 
@@ -140,8 +140,8 @@ To undo: Settings → "Undo Clone Desktop setup" → "Undo".
 
 | File | Notes |
 |---|---|
-| `yes-bd2-win32-online-setup.exe` | **Pick this one.** About 5 MB; fetches the rest while installing, usually faster |
-| `yes-bd2-win32-Full-setup.exe` | Full offline installer, a large file; only if you can't be online while installing |
+| `yes-etheria-win32-online-setup.exe` | **Pick this one.** About 5 MB; fetches the rest while installing, usually faster |
+| `yes-etheria-win32-Full-setup.exe` | Full offline installer, a large file; only if you can't be online while installing |
 
 The `Source code` archives GitHub adds and `yes-bd2-win32.zip` are not installers; players don't need them.
 
@@ -151,8 +151,8 @@ The `Source code` archives GitHub adds and `yes-bd2-win32.zip` are not installer
 Running from source **does not update automatically**; use `git pull`.
 
 ```powershell
-git clone https://github.com/fromzero1501/YES-BD2.git
-cd YES-BD2
+git clone https://github.com/fromzero1501/YES-Etheria.git
+cd YES-Etheria
 py -3.12 -m venv .venv
 .\.venv\Scripts\pip install -r requirements.txt
 .\start.bat
@@ -161,8 +161,8 @@ py -3.12 -m venv .venv
 If the game is not in the default location, set these before starting:
 
 ```powershell
-$env:OK_BD2_LAUNCHER_PATH = "C:\Path\To\Browndust2Starter.exe"
-$env:OK_BD2_GAME_PATH = "D:\Path\To\BrownDust II.exe"
+$env:OK_Etheria_LAUNCHER_PATH = "C:\Path\To\Browndust2Starter.exe"
+$env:OK_Etheria_GAME_PATH = "D:\Path\To\BrownDust II.exe"
 ```
 
 Dependencies come from `pyproject.toml` and `uv.lock`; `requirements*.txt` are exported by uv, so don't edit them by hand.
@@ -178,7 +178,7 @@ More: [Architecture](docs/architecture.md) · [Release checklist](docs/release-c
 
 ## Thanks
 
-YES-BD2 is built on [GodRaymond233/ok-bd2](https://github.com/GodRaymond233/ok-bd2); the framework and one-click updates come from [ok-script](https://github.com/ok-oldking/ok-script). Thanks also to:
+YES-Etheria is built on [GodRaymond233/ok-bd2](https://github.com/GodRaymond233/ok-bd2); the framework and one-click updates come from [ok-script](https://github.com/ok-oldking/ok-script). Thanks also to:
 
 - [BD2DB](https://browndust2-db.souseha.com/): game names and data
 - [時樂淵](https://space.bilibili.com/14949646) on bilibili: the trade-run selling sheet

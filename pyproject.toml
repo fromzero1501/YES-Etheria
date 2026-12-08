@@ -1,7 +1,7 @@
 [project]
 name = "ok-bd2"
 version = "0.5.0"
-description = "An image-recognition-based automation tool for BD2"
+description = "An image-recognition-based automation tool for Etheria"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [

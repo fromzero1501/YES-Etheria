@@ -1,4 +1,4 @@
-# YES-BD2 发布配置指南
+# YES-Etheria 发布配置指南
 
 这份配置只需要做一次。配置完成后，推送 `v0.1.0` 这类 tag，GitHub
 Actions 会自动生成 PyAppify 安装包，并同步 `YES-BD2-update` 更新仓库。
@@ -35,7 +35,7 @@ Metadata: Read-only
 打开主仓库：
 
 ```text
-https://github.com/fromzero1501/YES-BD2
+https://github.com/fromzero1501/YES-Etheria
 ```
 
 进入：
@@ -84,15 +84,15 @@ git push origin v0.1.0
 发布完成后，Release 页面应出现这些文件：
 
 ```text
-yes-bd2-win32-Full-setup.exe
-yes-bd2-win32-online-setup.exe
+yes-etheria-win32-Full-setup.exe
+yes-etheria-win32-online-setup.exe
 ```
 
-安装 `yes-bd2-win32-Full-setup.exe` 后，本机目录会类似：
+安装 `yes-etheria-win32-Full-setup.exe` 后，本机目录会类似：
 
 ```text
-C:\Users\<你>\AppData\Local\yes-bd2
+C:\Users\<你>\AppData\Local\yes-etheria
 ```
 
-双击 `yes-bd2.exe` 时，先出现白色 PyAppify 更新窗口；更新完成后再出现黑色
+双击 `yes-etheria.exe` 时，先出现白色 PyAppify 更新窗口；更新完成后再出现黑色
 `ok-script` 主界面。

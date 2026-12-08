@@ -30,7 +30,8 @@ from src.ui.shell.widgets import (
     tf,
     vbox,
 )
-from src.utils import game_sound, game_status_bar, run_notify, wait_settings
+from src.tasks import takeover
+from src.utils import game_size, game_sound, game_status_bar, run_notify, wait_settings
 
 # Each language in its own words.  The project's texts are written in
 # Simplified Chinese (Traditional is converted); English, Japanese and Korean
@@ -105,34 +106,6 @@ def set_system_notification(on: bool) -> None:
     config = _notification_config()
     if config is not None:
         config[SYSTEM_NOTIFICATION_ENABLED] = bool(on)
-
-
-# 移动方式 (Leo 2026-11-06 「設定也要可以設定移動方式」「WASD 和點擊」): the same
-# setting as 镜中之战's 「舞台移动方式」, which 末日之书 and 救赎之塔 read too.
-MOVE_KEY = "舞台移动方式"
-MOVE_LABELS = {"鼠标点击舞台": "点击", "键盘WASD走到舞台": "WASD"}
-
-
-def _move_options() -> tuple[str, str]:
-    from src.tasks.PVPTask import STAGE_MOVE_CLICK, STAGE_MOVE_WASD
-
-    return STAGE_MOVE_CLICK, STAGE_MOVE_WASD
-
-
-def move_mode() -> str:
-    click, wasd = _move_options()
-    pvp = data.task_by_class_name("PVPTask")
-    try:
-        mode = str(pvp.config.get(MOVE_KEY, click)) if pvp is not None else click
-    except Exception:
-        mode = click
-    return mode if mode in (click, wasd) else click
-
-
-def set_move_mode(mode: str) -> None:
-    pvp = data.task_by_class_name("PVPTask")
-    if pvp is not None and mode in _move_options():
-        pvp.config[MOVE_KEY] = mode
 
 
 # 游戏版本选择已移除（2026-12-07）：伊瑟只有一个版本，不再需要「原版 / 独立客户端」二选一。
@@ -239,17 +212,6 @@ class SettingsPage(Page):
                 )
             )
             game.addWidget(Separator(indent=ROW_INDENT))
-        self.move_switch = OptionSwitch(*_move_options(), move_mode(), labels=MOVE_LABELS)
-        self.move_switch.changed.connect(set_move_mode)
-        game.addWidget(
-            HubRow(
-                "mouse",
-                "移动方式",
-                "镜中之战、末日之书、救赎之塔走到战斗点的方式，跟游戏里的设定一样",
-                control=self.move_switch,
-            )
-        )
-        game.addWidget(Separator(indent=ROW_INDENT))
         # Leo 2026-10-09: the player chooses; off unless ticked here.
         self.mute_toggle = Toggle(game_sound.enabled())
         self.mute_toggle.toggled.connect(game_sound.set_enabled)
@@ -262,7 +224,7 @@ class SettingsPage(Page):
             )
         )
         game.addWidget(Separator(indent=ROW_INDENT))
-        # YES-BD2 #60 (Leo 2026-10-28): off unless the player turns it on;
+        # YES-Etheria #60 (Leo 2026-10-28): off unless the player turns it on;
         # read every half second, so turning it off mid-run hides it at once.
         self.status_bar_toggle = Toggle(game_status_bar.enabled())
         self.status_bar_toggle.toggled.connect(game_status_bar.set_enabled)
@@ -273,8 +235,34 @@ class SettingsPage(Page):
             control=self.status_bar_toggle,
         )
         game.addWidget(self.status_bar_row)
+        # 2026-12-07: 采样与手动接管都要在任务运行中操作游戏；关掉后不再自动停。
+        self.takeover_toggle = Toggle(takeover.enabled())
+        self.takeover_toggle.toggled.connect(takeover.set_enabled)
+        game.addWidget(
+            HubRow(
+                "hand",
+                "我操作游戏时自动停止任务",
+                "默认开：你在游戏里点一下、滚轮或按键就停，避免和工具抢；"
+                "关掉后可以边跑边操作（采样、手动接管不会中断）",
+                control=self.takeover_toggle,
+            )
+        )
         game.addWidget(Separator(indent=ROW_INDENT))
-        # YES-BD2 #56 (2026-10-26): the player sets how long opening the game
+        # 2026-12-07: a run sets the game to 1920×1080 first (game_size.py); on a
+        # 1920×1080 screen that takes the title bar off.  Turning it off keeps
+        # the player's own window, at the cost of recognition.
+        self.size_toggle = Toggle(game_size.auto_resize())
+        self.size_toggle.toggled.connect(game_size.set_auto_resize)
+        game.addWidget(
+            HubRow(
+                "monitor",
+                "跑前自动调整画面大小",
+                "画面不是 1920×1080 时自动调过去；关掉后不动窗口，只提醒",
+                control=self.size_toggle,
+            )
+        )
+        game.addWidget(Separator(indent=ROW_INDENT))
+        # YES-Etheria #56 (2026-10-26): the player sets how long opening the game
         # and logging in may take, and how often to try again.
         self.wait_row = HubRow(
             "clock",
@@ -530,7 +518,8 @@ class SettingsPage(Page):
         self.notify_toggle.set_checked_quietly(system_notification_on())
         self.mute_toggle.set_checked_quietly(game_sound.enabled())
         self.status_bar_toggle.set_checked_quietly(game_status_bar.enabled())
-        self.move_switch.set_value(move_mode(), quiet=True)
+        self.size_toggle.set_checked_quietly(game_size.auto_resize())
+        self.takeover_toggle.set_checked_quietly(takeover.enabled())
         self.wait_row.set_sub(self._waits_text())
         self.wechat_toggle.set_checked_quietly(self._wechat_on())
         self._show_wechat()

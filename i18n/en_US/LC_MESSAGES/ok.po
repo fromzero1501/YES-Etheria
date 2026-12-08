@@ -16,14 +16,14 @@ msgstr "Slot 5"
 msgid "5星料理"
 msgstr "5★ Recipes"
 
-msgid "BD2"
-msgstr "BD2"
+msgid "Etheria"
+msgstr "Etheria"
 
-msgid "BD2 鼠标单击测试"
-msgstr "BD2 mouse click test"
+msgid "Etheria 鼠标单击测试"
+msgstr "Etheria mouse click test"
 
-msgid "BD2 鼠标滚轮测试"
-msgstr "BD2 mouse wheel test"
+msgid "Etheria 鼠标滚轮测试"
+msgstr "Etheria mouse wheel test"
 
 msgid "BDXConfirm 点击 X 百分比"
 msgstr "BDXConfirm click X percentage"
@@ -492,8 +492,8 @@ msgstr ""
 msgid "5 星料理"
 msgstr "5★ Recipes"
 
-msgid "BD2 自动日常"
-msgstr "BD2 Auto Dailies"
+msgid "Etheria 自动日常"
+msgstr "Etheria Auto Dailies"
 
 msgid "{done} / {total} 完成"
 msgstr "{done} / {total} done"
@@ -3653,8 +3653,8 @@ msgstr "Today's free messages are used up (5 a day). They come back tomorrow"
 msgid "Server酱 回复：{message}"
 msgstr "Server酱 replied: {message}"
 
-msgid "YES-BD2 测试"
-msgstr "YES-BD2 test"
+msgid "yesEtheria 测试"
+msgstr "yesEtheria test"
 
 msgid "收到这则，跑完通知就设定好了。"
 msgstr "If you got this, run notifications are set up."

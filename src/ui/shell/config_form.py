@@ -41,24 +41,16 @@ HINTS_KEPT = {
     "DailyTask": (),
     "QuickHuntTask": (),
     "JunkGearTask": (),
-    "PVPTask": ("舞台移动方式",),
     "EventBattleTask": ("只刷普通难度", "挑战战斗最高关卡"),
     "MissionRewardTask": (),
     "MailRewardTask": (),
 }
 
 
-def _pvp_panel(task, parent, on_change):
-    from src.ui.shell.pvp_panel import PvpPanel
-
-    return PvpPanel(task, parent, on_change)
-
-
 # Task class -> (settings shown by one panel of their own, panel factory).
-# 镜中之战: 倍数 and 场数 as steppers that keep 倍数 × 场数 ≤ 40 (Leo 2026-10-14).
-PANELS = {
-    "PVPTask": (("竞技场战斗倍数", "战斗场数"), _pvp_panel),
-}
+# 原「镜中之战」倍数/场数面板随 Etheria 业务搬出（etheria-reference/ui-shell/pvp_panel.py），
+# 伊瑟这边没有需要自定义面板的设置。
+PANELS: dict = {}
 
 
 def _type_of(task, key) -> dict:

@@ -7,7 +7,7 @@ import unittest
 from types import SimpleNamespace
 from unittest import mock
 
-from src.tasks import BaseBD2Task as base
+from src.tasks import BaseEtheriaTask as base
 
 GAME, OTHER = 100, 200
 
@@ -195,7 +195,7 @@ class KeyLostFrontTest(unittest.TestCase):
             keybd_event=lambda code, scan, flags, extra: keys.append(flags),
         )
         with mock.patch.dict("sys.modules", {"win32api": api}):
-            self.assertTrue(base.BaseBD2Task._send_game_key(task, 72, 0.0))
+            self.assertTrue(base.BaseEtheriaTask._send_game_key(task, 72, 0.0))
         self.assertEqual(4, len(keys))  # two presses, each let go
         self.assertEqual(1, len(logs))
 
@@ -213,7 +213,7 @@ class LockedPcTest(unittest.TestCase):
         warnings, sleeps = [], []
         opens = iter([False, False, False, True])
         with mock.patch.object(base, "_input_desktop_open", lambda: next(opens)):
-            self.assertTrue(base.BaseBD2Task._wait_unlocked(self._task(warnings, sleeps)))
+            self.assertTrue(base.BaseEtheriaTask._wait_unlocked(self._task(warnings, sleeps)))
         self.assertEqual(1, len(warnings))
         self.assertTrue(warnings[0][1])  # the player is told
 
@@ -229,7 +229,7 @@ class LockedPcTest(unittest.TestCase):
             return next(opens)
 
         with mock.patch.object(base, "_input_desktop_open", look):
-            self.assertTrue(base.BaseBD2Task._wait_unlocked(task))
+            self.assertTrue(base.BaseEtheriaTask._wait_unlocked(task))
         self.assertEqual([0, 1, 1], seen[:3])  # paused during the wait
         self.assertEqual(0, task._frozen_watch.paused)
         self.assertIn("pressed", seen)
@@ -242,12 +242,12 @@ class LockedPcTest(unittest.TestCase):
             mock.patch.object(base, "_input_desktop_open", lambda: False),
             mock.patch.object(base.time, "monotonic", lambda: next(clock)),
         ):
-            self.assertFalse(base.BaseBD2Task._wait_unlocked(self._task(warnings, sleeps)))
+            self.assertFalse(base.BaseEtheriaTask._wait_unlocked(self._task(warnings, sleeps)))
 
     def test_unlocked_pc_does_not_wait(self):
         warnings, sleeps = [], []
         with mock.patch.object(base, "_input_desktop_open", lambda: True):
-            self.assertTrue(base.BaseBD2Task._wait_unlocked(self._task(warnings, sleeps)))
+            self.assertTrue(base.BaseEtheriaTask._wait_unlocked(self._task(warnings, sleeps)))
         self.assertEqual([], sleeps)
 
 
@@ -261,7 +261,7 @@ class KeyNotSentLogTest(unittest.TestCase):
             log_info=lambda text, **_k: logs.append(text),
         )
         for _ in range(3):
-            self.assertFalse(base.BaseBD2Task._send_game_key(task, 72, 0.0))
+            self.assertFalse(base.BaseEtheriaTask._send_game_key(task, 72, 0.0))
         self.assertEqual(1, len([t for t in logs if "锁屏" in t]))
 
 

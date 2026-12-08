@@ -21,7 +21,7 @@ from __future__ import annotations
 
 from ok import CannotFindException
 
-from src.tasks.BD2OneTimeTask import BD2OneTimeTask
+from src.tasks.EtheriaOneTimeTask import EtheriaOneTimeTask
 from src.tasks.etheria.common import (
     MENU_BTN,
     MENU_CLOSE_POINT,
@@ -79,6 +79,8 @@ PASS_BLUE_MIN = 0.03
 MENU_SETTLE = 0.3
 MENU_WAIT = 6.0
 PAGE_WAIT = 8.0
+# 点「返回」之后等主城判据的上限（动画通常 0.4–1.0 s 就结束）
+RETURN_WAIT = 3.0
 POPUP_WAIT = 3.0
 
 
@@ -87,7 +89,7 @@ def _cyan_mask(blue, green, red):
             & (red < CYAN_RED_MAX) & (blue - red > CYAN_DIFF_MIN))
 
 
-class PassTask(EtheriaTaskMixin, BD2OneTimeTask):
+class PassTask(EtheriaTaskMixin, EtheriaOneTimeTask):
     takeover = True
     failure_retry = 1        # 领奖类幂等
     frozen_retry = True      # 纯领取：冻死重来只是重新点一遍
@@ -165,12 +167,12 @@ class PassTask(EtheriaTaskMixin, BD2OneTimeTask):
         if self.menu_open():
             return True
         self.pause_beat()
-        self.click_rel(*MENU_BTN, after_sleep=0.8, name="右上菜单")
+        self.click_rel(*MENU_BTN, after_sleep=0.15, name="右上菜单")
         if self.wait_found(self.menu_open, time_out=MENU_WAIT):
             return True
         # 上一轮可能本来开着、被这一下关掉了：再点一次
         self.log_info("菜单没展开，再点一次右上菜单按钮")
-        self.click_rel(*MENU_BTN, after_sleep=0.8, name="右上菜单(重试)")
+        self.click_rel(*MENU_BTN, after_sleep=0.15, name="右上菜单(重试)")
         if self.wait_found(self.menu_open, time_out=MENU_WAIT):
             return True
         self.dump_texts("菜单没展开，当前屏幕文本")
@@ -196,11 +198,11 @@ class PassTask(EtheriaTaskMixin, BD2OneTimeTask):
     def enter_pass(self) -> bool:
         if self.pass_page_open():
             return True
-        if self.click_text(PASS_TEXT, area=MENU_AREA, after_sleep=0.8, name="通行证"):
+        if self.click_text(PASS_TEXT, area=MENU_AREA, after_sleep=0.15, name="通行证"):
             pass
         else:
             self.log_info("菜单里没读到「通行证」，用兜底坐标")
-            self.click_rel(*PASS_CELL_POINT, after_sleep=0.8, name="通行证(坐标)")
+            self.click_rel(*PASS_CELL_POINT, after_sleep=0.15, name="通行证(坐标)")
         if self.wait_found(self.pass_page_open, time_out=PAGE_WAIT):
             return True
         self.dump_texts("没进通行证页，当前屏幕文本")
@@ -208,10 +210,10 @@ class PassTask(EtheriaTaskMixin, BD2OneTimeTask):
 
     def go_tab(self, text: str, point, name: str) -> bool:
         """切页签：已在该页签时点它也无副作用。"""
-        if self.click_text(text, area=PASS_TAB_AREA, after_sleep=0.7, name=name):
+        if self.click_text(text, area=PASS_TAB_AREA, after_sleep=0.15, name=name):
             return True
         self.log_info(f"页签行没读到「{text}」，用兜底坐标")
-        return self.click_rel(*point, after_sleep=0.7, name=f"{name}(坐标)")
+        return self.click_rel(*point, after_sleep=0.15, name=f"{name}(坐标)")
 
     # ---------------- 领取 ----------------
 
@@ -268,8 +270,8 @@ class PassTask(EtheriaTaskMixin, BD2OneTimeTask):
 
         def press():
             if box is not None:
-                return self.click(box, after_sleep=0.6, name="关奖励弹窗")
-            return self.click_rel(*POPUP_DISMISS_POINT, after_sleep=0.6,
+                return self.click(box, after_sleep=0.15, name="关奖励弹窗")
+            return self.click_rel(*POPUP_DISMISS_POINT, after_sleep=0.15,
                                   name="关奖励弹窗(兜底)")
 
         outcome = self.press_and_confirm(
@@ -287,13 +289,16 @@ class PassTask(EtheriaTaskMixin, BD2OneTimeTask):
         for _ in range(4):
             if self.menu_open():
                 self.pause_beat()
-                self.click_rel(*MENU_CLOSE_POINT, after_sleep=0.8, name="关菜单")
+                self.click_rel(*MENU_CLOSE_POINT, after_sleep=0.15, name="关菜单")
                 self.sleep(0.2)
                 continue
             if self.is_main():
                 return True
             self.pause_beat(0.6)
-            self.click_rel(*BACK_BTN, after_sleep=1.0, name="返回")
+            self.click_rel(*BACK_BTN, after_sleep=0.15, name="返回")
+            # 返回动画结束就立刻走，动画慢也不会误判成「没回到主城」
+            if self.wait_found(self.is_main, time_out=RETURN_WAIT):
+                return True
         if not self.is_main():
             self.log_info("点返回没回到主城，改用 go_to_main 兜底")
             return self.go_to_main_city()

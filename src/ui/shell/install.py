@@ -87,6 +87,8 @@ class Shell(QObject):
         from src.ui.shell.report_page import ReportPage
         from src.ui.shell.settings import SettingsPage
         from src.ui.shell.etheria_task_page import EtheriaTaskPage
+        from src.ui.shell.dungeon_page import DungeonPage
+        from src.ui.shell.abyss_page import AbyssPage
         from src.ui.shell.sidebar import Sidebar
         # 2026-12-07 yesEtheria: MapPage/StoryPage/TalosPage/TradePage 不再导入——
         # 对应的侧栏项已隐藏，页面也不再构建。
@@ -101,9 +103,13 @@ class Shell(QObject):
         self.pages.later(
             "daily",
             # 2026-12-07 yesEtheria: 任务设定改列伊瑟脚本（src.tasks.etheria），
-            # 不再列「一键完成日常」的 BD2 子键。
+            # 不再列「一键完成日常」的 Etheria 子键。
             lambda: EtheriaTaskPage("shellDaily", "任务设定", navigate=self.navigate),
         )
+        # 2026-12-07 yesEtheria: 移植自 ok-Etheria 的「副本挑战」「超异象狂潮」两页，
+        # 只读 logs/battle_history.jsonl 与 configs/DungeonTask.json，不改任务逻辑。
+        self.pages.later("dungeon", DungeonPage)
+        self.pages.later("abyss", AbyssPage)
         # 2026-12-07 yesEtheria: 跑商/跑图/推剧情/塔洛斯教材 四页不构建。
         self.pages.later("settings", lambda: SettingsPage(window))
         self.sidebar = Sidebar()
@@ -166,7 +172,7 @@ class Shell(QObject):
         self._sound_timer = sound_watch.start(self)
         from src.ui.shell import game_status
 
-        # 设置「游戏里显示执行状态」 (YES-BD2 #60, Leo 2026-10-28).
+        # 设置「游戏里显示执行状态」 (YES-Etheria #60, Leo 2026-10-28).
         self._game_status = game_status.start(self, self._on_hotkey)
         self._start_hotkeys()
         from src.ui.shell import autorun
@@ -380,13 +386,23 @@ def _use_flat_background(window) -> None:
 
 
 def install_shell(window) -> Shell | None:
-    if getattr(window, "_bd2_shell", None) is not None:
-        return window._bd2_shell
+    if getattr(window, "_etheria_shell", None) is not None:
+        return window._etheria_shell
     try:
         shell = Shell(window)
     except Exception as exc:
         logger.error("new main window pages failed, keeping the old ones", exc)
         return None
-    window._bd2_shell = shell
+    window._etheria_shell = shell
     logger.info("new main window pages installed")
+    # 2026-12-07: a window the last run could not put back (the player minimized
+    # it as the run ended, or the tool quit first) is put back once, here.
+    try:
+        from src.utils import game_size
+
+        QTimer.singleShot(0, game_size.recover_pending)
+        # 暂停/继续/退出也要还原：不经过任务收尾的那几条路都在这里面接。
+        game_size.install_restore_hooks()
+    except Exception as exc:
+        logger.warning(f"pending game window restore skipped: {exc}")
     return shell

@@ -19,8 +19,8 @@ msgstr "5つ星料理"
 msgid "5星料理"
 msgstr "5つ星料理"
 
-msgid "BD2 自动日常"
-msgstr "BD2 オートデイリー"
+msgid "Etheria 自动日常"
+msgstr "Etheria オートデイリー"
 
 msgid "BD2DB 图鉴"
 msgstr "BD2DB 図鑑"
@@ -3033,8 +3033,8 @@ msgstr "今日の無料回数を使い切りました（1日5件）。明日ま�
 msgid "Server酱 回复：{message}"
 msgstr "Server酱 の返答：{message}"
 
-msgid "YES-BD2 测试"
-msgstr "YES-BD2 テスト"
+msgid "yesEtheria 测试"
+msgstr "yesEtheria テスト"
 
 msgid "收到这则，跑完通知就设定好了。"
 msgstr "これが届いたら、完了通知の設定は完了です。"

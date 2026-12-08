@@ -1,6 +1,6 @@
 """The game's title screen (the login page), read from OCR boxes.
 
-YES-BD2 #75 (2026-11-09): a player says that when the title loads slowly the
+YES-Etheria #75 (2026-11-09): a player says that when the title loads slowly the
 screen goes into a standby where 「TOUCH TO START」 is hidden and never comes
 back, so a login that only looks for those words waits forever.
 

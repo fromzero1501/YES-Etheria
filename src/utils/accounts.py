@@ -284,6 +284,18 @@ def saved_ticks(account_id: str) -> dict:
     return {str(key): bool(value) for key, value in ticks.items()} if isinstance(ticks, dict) else {}
 
 
+def remember_ticks(account_id: str, ticks: dict) -> None:
+    """Keep a copy of one account's 一键日常 ticks for the pages that show the
+    others.  The live ones are in that account's own config file now (script
+    settings follow the account, see task_settings), so this is only a mirror
+    refreshed whenever the account is left."""
+    state = dict(_read())
+    all_ticks = dict(state.get("ticks") or {})
+    all_ticks[str(account_id)] = {str(key): bool(value) for key, value in (ticks or {}).items()}
+    state["ticks"] = all_ticks
+    _write(state)
+
+
 def switch(account_id: str, config=None, tick_keys=()) -> bool:
     """Make ``account_id`` current.  ``config`` is the 一键日常 config: its
     ticks (``tick_keys``) are kept for the old account and the new account's

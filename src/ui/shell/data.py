@@ -21,6 +21,9 @@ logger = Logger.get_logger(__name__)
 
 ASSET_DIR = Path(__file__).resolve().parents[3] / "assets" / "ui"
 
+# 一键日常：入口是 src/tasks/etheria/EtheriaDailyBatchTask.py（名字不变），编排逻辑
+# 沿用 src/tasks/DailyBatchTask.py 里的原版批任务，只把子项换成伊瑟脚本；
+# 首页大按钮 / 定时启动 / 打开就自动跑都按这个名字找。
 DAILY_BATCH = "一键完成日常"
 WEEKLY_BATCH = "一键完成周常"
 
@@ -48,6 +51,20 @@ CHILD_META = {
     "制作装备": ("制作装备", "hammer", "week"),
     "末日之书": ("末日之书", "book-open", "week"),
     "领取人气投票": ("人气投票", "heart", "claim"),
+    # 伊瑟脚本（2026-12-07）：键是类名，与勾选键同源；图标取自 assets/ui/icons。
+    "MailTask": ("邮件", "mail", "claim"),
+    "ChakuTask": ("小恰", "hand", "grow"),
+    "PassTask": ("通行证", "ticket", "claim"),
+    "JourneyTask": ("纪行", "scroll-text", "grow"),
+    "EncounterTask": ("拼图", "image", "grow"),
+    "PigTask": ("金猪", "coins", "claim"),
+    "AssocTask": ("协会", "users-round", "grow"),
+    "GrimTask": ("副本", "shield", "fight"),
+    "DungeonTask": ("超异象", "flame", "fight"),
+    "AbyssTask": ("虚境", "map-pin", "map"),
+    "RaceCheerTask": ("助威", "thumbs-up", "fight"),
+    "ActivityMainTask": ("活动", "calendar-range", "grow"),
+    "ArenaTask": ("竞技场", "swords", "fight"),
 }
 # Task display name -> (icon, kind) for tasks outside the batches.
 TASK_ICONS = {
@@ -116,16 +133,35 @@ def _tick_keys(batch) -> list[str]:
 def switch_account(account_id: str) -> bool:
     """Make another game account current (GitHub issue #4): its records and
     its own 一键日常 ticks come in, the old account's ticks are kept."""
-    from src.utils import accounts
+    from src.utils import accounts, task_settings
 
     if busy():
         return False
     batch = task_by_name(DAILY_BATCH)
+    tasks = onetime_tasks() + trigger_tasks()
+    old_id = accounts.current_id()
+    config = getattr(batch, "config", None)
     try:
-        return accounts.switch(account_id, getattr(batch, "config", None), _tick_keys(batch))
-    except (accounts.AccountError, OSError) as exc:
+        # 1) 旧账号这一轮的改动先落进它自己的文件
+        task_settings.flush(tasks)
+        # 2) 勾选留一份镜像，给「定时页看别的账号勾了什么」用
+        if config is not None:
+            accounts.remember_ticks(
+                old_id, {key: bool(config.get(key, True)) for key in _tick_keys(batch)}
+            )
+        # 3) 只换「当前账号」
+        if not accounts.switch(account_id, None, ()):
+            return False
+        # 4) 每个任务的设置指向新账号的文件并读回来
+        task_settings.apply(accounts.current_id(), tasks)
+    except Exception as exc:  # noqa: BLE001 - 任何异常都不能留下半套设置
         logger.error(f"switch account failed: {exc}")
+        try:
+            accounts.switch(old_id, None, ())
+        except (accounts.AccountError, OSError):
+            pass
         return False
+    return True
 
 
 def add_account():
@@ -293,25 +329,6 @@ def set_included(batch, key: str, on: bool) -> None:
         return
     for each in card_keys(key):
         batch.config[each] = bool(on)
-
-
-def map_first() -> bool:
-    """每周跑图 runs first in 一键日常 instead of last (button on its 首页 card)."""
-    from src.tasks.DailyBatchTask import MAP_FIRST_KEY
-
-    batch = task_by_name(DAILY_BATCH)
-    return bool((getattr(batch, "config", None) or {}).get(MAP_FIRST_KEY, False))
-
-
-def set_map_first(on: bool) -> bool:
-    """Move 每周跑图 to the front (or back to the end); False while a run goes."""
-    from src.tasks.DailyBatchTask import MAP_FIRST_KEY
-
-    batch = task_by_name(DAILY_BATCH)
-    if batch is None or busy():
-        return False
-    batch.config[MAP_FIRST_KEY] = bool(on)
-    return True
 
 
 def sync_weekly_ticks(batch) -> None:
@@ -493,17 +510,6 @@ def weekly_reset_parts() -> dict:
     return {"weekday": t(WEEKDAYS[moment.weekday()]), "time": moment.strftime("%H:%M")}
 
 
-def sale_refresh_clock() -> str:
-    """The sale table switches days at 23:00 UTC+8; this is that on the player's clock."""
-    from src.tasks.map_trade.calendar import SALE_PRICE_REFRESH_HOUR
-    from src.utils.game_day import GAME_TZ
-
-    moment = datetime.now(GAME_TZ).replace(
-        hour=SALE_PRICE_REFRESH_HOUR, minute=0, second=0, microsecond=0
-    )
-    return moment.astimezone().strftime("%H:%M")
-
-
 WEEKDAYS = "一二三四五六日"
 
 
@@ -518,186 +524,6 @@ def today_title() -> str:
 
 
 # ---------------------------------------------------------------- pictures
-
-
-@lru_cache(maxsize=None)
-def _index(folder: str) -> dict:
-    try:
-        return json.loads((ASSET_DIR / folder / "index.json").read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
-
-
-def dish_picture(name: str) -> str | None:
-    file = _index("dishes").get(name)
-    return str(ASSET_DIR / "dishes" / file) if file else None
-
-
-def bargain_picture() -> str:
-    """循环砍价's picture: the 砍价 talent character's sticker (Leo 2026-10-11)."""
-    return str(ASSET_DIR / "bargain" / "sticker.png")
-
-
-def item_picture(name: str) -> str | None:
-    file = _index("items").get(name)
-    return str(ASSET_DIR / "items" / file) if file else None
-
-
-def cartridge_picture(code: str) -> str | None:
-    path = ASSET_DIR / "cartridges" / f"{code}.png"
-    return str(path) if path.exists() else None
-
-
-# ---------------------------------------------------------------- map progress
-
-
-@dataclass
-class CardProgress:
-    card_id: str
-    code: str  # S1 / R2 / E3: picture and short label
-    number: int
-    name: str
-    story: bool
-    maps: int
-    done_maps: int
-    complete: bool
-    category: str = "story"  # story / character / event
-
-
-@dataclass
-class MapProgress:
-    cards: list[CardProgress]
-    used: dict[str, int]
-    limits: dict[str, int]
-
-    @property
-    def cards_done(self) -> int:
-        return sum(1 for card in self.cards if card.complete)
-
-    @property
-    def maps_total(self) -> int:
-        return sum(card.maps for card in self.cards)
-
-    @property
-    def maps_done(self) -> int:
-        return sum(card.done_maps for card in self.cards)
-
-
-def map_progress(account_id: str | None = None) -> MapProgress | None:
-    """This week's 跑图; ``account_id`` reads another game account's records."""
-    try:
-        from src.tasks.map_trade.collector_constants import UNSUPPORTED_COLLECTION_CARD_NUMBERS
-        from src.tasks.map_trade.models import COLLECTABLE_CARDS
-        from src.tasks.map_trade.progress import ProgressStore
-
-        class _ReadOnlyStore(ProgressStore):
-            def save(self) -> None:  # never touch the run's file from the UI
-                return None
-
-            def _read_json(self) -> dict:
-                try:
-                    value = json.loads(self.path.read_text(encoding="utf-8"))
-                except (OSError, ValueError, TypeError):
-                    return {}
-                return value if isinstance(value, dict) else {}
-
-        from src.tasks.map_trade.progress import DEFAULT_PROGRESS_PATH
-        from src.utils import accounts
-
-        store = _ReadOnlyStore(accounts.scoped(DEFAULT_PROGRESS_PATH, account_id))
-        state = store.load()
-        cards = []
-        prefixes = {"story": "S", "character": "R", "event": "E"}
-        for card in COLLECTABLE_CARDS:
-            if card.number in UNSUPPORTED_COLLECTION_CARD_NUMBERS and card.category == "story":
-                continue
-            story = card.category == "story"
-            done = len(state.completed_targets(card.card_id))
-            cards.append(
-                CardProgress(
-                    card_id=card.card_id,
-                    code=f"{prefixes.get(card.category, 'S')}{card.number}",
-                    number=card.number,
-                    name=card.name,
-                    story=story,
-                    category=card.category,
-                    maps=len(card.targets),
-                    done_maps=done,
-                    complete=state.card_complete(card.card_id),
-                )
-            )
-        return MapProgress(
-            cards=cards,
-            used=store.effective_daily_counts(),
-            # Today's limits as the game showed them (they differ per player).
-            limits={name: store.limit_of(name) for name in ("吸收", "召集", "压制")},
-        )
-    except Exception as exc:
-        logger.error(f"read map progress failed: {exc}")
-        return None
-
-
-# ---------------------------------------------------------------- trade
-
-
-def sale_date(now: datetime | None = None) -> date:
-    from src.tasks.map_trade.calendar import UTC_PLUS_8, sale_price_calendar_date
-
-    return sale_price_calendar_date(now or datetime.now(UTC_PLUS_8))
-
-
-def sale_days() -> dict:
-    try:
-        from src.tasks.map_trade.sale_days import bundled_sale_days
-
-        return bundled_sale_days()
-    except Exception as exc:
-        logger.error(f"read sale calendar failed: {exc}")
-        return {}
-
-
-def month_sale_days(today: date | None = None) -> tuple[dict, date | None]:
-    """Each date's goods for the month on screen, and the date the table
-    changes when that still lies ahead in this month (else None)."""
-    try:
-        from src.tasks.map_trade.sale_days import month_sale_days as read
-
-        return read(today or sale_date())
-    except Exception as exc:
-        logger.error(f"read sale calendar failed: {exc}")
-        return {}, None
-
-
-def asset_sale_days(config) -> dict:
-    """day → 招募书 / 史莱姆 these settings sell that day (see asset_keep)."""
-    try:
-        from src.tasks.map_trade.asset_keep import asset_sale_days as read
-
-        return read(config)
-    except Exception as exc:
-        logger.error(f"read asset sale settings failed: {exc}")
-        return {}
-
-
-def extra_dishes_from() -> date | None:
-    """The date 额外料理 start being cooked, while that is still ahead."""
-    try:
-        from src.tasks.map_trade.sale_days import NEXT_CALENDAR_FROM, NEXT_TABLE, table_for
-
-        return None if table_for(sale_date()) == NEXT_TABLE else NEXT_CALENDAR_FROM
-    except Exception:
-        return None
-
-
-def trade_phases_done() -> dict[str, bool]:
-    """买 / 制作料理 / 卖 done in their current period (the trade's own ledger)."""
-    try:
-        from src.tasks.map_trade.phase_ledger import PhaseLedger
-
-        ledger = PhaseLedger()
-        return {phase: ledger.done(phase) for phase in ("买", "制作料理", "卖")}
-    except Exception:
-        return {"买": False, "制作料理": False, "卖": False}
 
 
 # ---------------------------------------------------------------- game window

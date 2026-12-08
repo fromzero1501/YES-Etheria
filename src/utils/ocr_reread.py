@@ -4,7 +4,7 @@ Small boxes (a title, a value, one button's label) are where reads were lost:
 a player's 跑商 title and 镜中之战 multiplier read 「-」 (v0.1.21,
 2026-10-11, 1080p window at 250%), and 圣石 counts, badge digits and gear
 labels before them.  Each was mended where it happened, so the next small box
-failed the same way.  ``BaseBD2Task.ocr`` now runs every read through this:
+failed the same way.  ``BaseEtheriaTask.ocr`` now runs every read through this:
 
 1. the box as given (unchanged: a box that reads keeps its result);
 2. read nothing: the same box with a plain border around it, because the

@@ -30,10 +30,10 @@ import zipfile
 LAUNCHER_VERSION = "1.2.9"
 LAUNCHER_RELEASE = "v0.2.1"
 LAUNCHER_SHA256 = "f4b702d1408f52f85f75f260915f4ef6d486e4a592f72215cb49f0871c860170"
-LAUNCHER_ZIP_URL = "https://github.com/fromzero1501/YES-BD2/releases/download/{tag}/yes-bd2-win32.zip"
+LAUNCHER_ZIP_URL = "https://github.com/fromzero1501/YES-Etheria/releases/download/{tag}/yes-bd2-win32.zip"
 
-# 连不上 GitHub 的网络改走 YES-BD2 自己的转送站（Cloudflare 上的
-# cn-mirror/worker.js，只转 YES-BD2 的发布下载）；下载的 exe 一样核对 sha256。
+# 连不上 GitHub 的网络改走 YES-Etheria 自己的转送站（Cloudflare 上的
+# cn-mirror/worker.js，只转 YES-Etheria 的发布下载）；下载的 exe 一样核对 sha256。
 # 要跟 scripts/prepare_pyappify_launcher.ps1 的 UPDATE_RELAY 一样。
 UPDATE_RELAY = "https://gh.yesbd2.cc.cd"
 

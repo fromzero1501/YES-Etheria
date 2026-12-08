@@ -80,7 +80,7 @@ TAP_ANYWHERE_TITLES = ("赛季奖励",)
 # its ✕ icon, which has no text; Esc closes it (live 2K 2026-10-22).  The
 # press is the blank spot beside it, like every login notice (Leo 2026-11-23:
 # Esc on every look kept players on 「清理公告」 for good); Esc only takes turns
-# with the tap while it stays (BaseBD2Task.close_notice_list).
+# with the tap while it stays (BaseEtheriaTask.close_notice_list).
 NOTICE_LIST_TAGS = ("公告", "更新", "活动", "维护", "公告事项", "重要")
 NOTICE_LIST_DATE = re.compile(r"20\d\d年\d{1,2}月\d{1,2}日")
 NOTICE_LIST_MIN_ROWS = 2

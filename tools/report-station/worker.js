@@ -1,5 +1,5 @@
 /**
- * YES-BD2 匿名上传站 (Cloudflare Worker, Leo 2026-11-05).
+ * YES-Etheria 匿名上传站 (Cloudflare Worker, Leo 2026-11-05).
  *
  * The tool's 「匿名上传完整记录」 button sends ONE record bundle (a zip, as
  * base64 text) here; the station files it in the private GitHub repo
@@ -13,7 +13,7 @@
  * Secrets / vars (Worker → Settings → Variables and Secrets):
  *   REPORTS_TOKEN  (secret) fine-grained GitHub token, ONLY the reports repo,
  *                  permission Contents: Read and write.
- *   REPORTS_REPO   (text)   e.g. fromzero1501/yes-bd2-reports
+ *   REPORTS_REPO   (text)   e.g. fromzero1501/yes-etheria-reports
  * Optional binding LIMITER (Rate limiting): a few uploads per minute per IP.
  *
  * The bundle is base64-encoded by the tool, so this Worker only checks and
@@ -50,7 +50,7 @@ async function store(env, code, content, agent) {
       authorization: `Bearer ${env.REPORTS_TOKEN}`,
       accept: "application/vnd.github+json",
       "content-type": "application/json",
-      "user-agent": "yes-bd2-report-station",
+      "user-agent": "yes-etheria-report-station",
       "x-github-api-version": "2022-11-28",
     },
     body,
@@ -59,7 +59,10 @@ async function store(env, code, content, agent) {
 
 async function upload(request, env) {
   const agent = request.headers.get("user-agent") || "";
-  if (!agent.startsWith("YES-BD2")) return reply(403, { error: "不是 YES-BD2 送来的" });
+  // 客户端 UA 是 `yesEtheria/<version>`；同时放行历史前缀，避免旧客户端与新 worker 撞车。
+  if (!/^(?:yesEtheria|YES-Etheria|YES-BD2)\//.test(agent)) {
+    return reply(403, { error: "不是 yesEtheria 送来的" });
+  }
   if (env.LIMITER) {
     const ip = request.headers.get("cf-connecting-ip") || "?";
     const { success } = await env.LIMITER.limit({ key: ip });

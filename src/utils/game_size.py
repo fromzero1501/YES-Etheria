@@ -19,9 +19,19 @@ back exactly as it was (``fixed_for_run``), and the notice says so.
 
 from __future__ import annotations
 
+import atexit
 import contextlib
 import itertools
+import json
+import threading
 import time
+from pathlib import Path
+
+from ok import Logger
+
+ROOT = Path(__file__).resolve().parents[2]
+
+logger = Logger.get_logger(__name__)
 
 SUPPORTED_SIZES = ((1920, 1080), (2560, 1440), (3840, 2160))
 # The smallest supported size: the one most screens fit, and it takes the
@@ -42,6 +52,11 @@ _last_failed_fix = {"at": 0.0}
 # The last resize a run made: what to put back when that run ends.
 _to_restore: dict = {}
 _restore_ids = itertools.count(1)
+# 2026-12-07: 跑前自动调整画面大小可以在「设置」里关掉；关掉后只提醒，不动窗口。
+_SETTINGS_FILE = ROOT / "configs" / "game_size.json"
+_AUTO_KEY = "auto_resize"
+# 上一次没还回去的窗口（进程退出、最小化、被别的程序改过）：下次启动补还一次。
+_PENDING_FILE = ROOT / "configs" / "game_window_pending.json"
 
 
 def supported(width: int, height: int) -> bool:
@@ -155,6 +170,10 @@ def resize_to_fix(executor) -> str:
             result=result,
             borderless=bool(getattr(result, "borderless", False)),
         )
+        # 2026-12-07: 记录写在改窗口的**当下**，而不是等还不了才写——玩家提前终止、
+        # 进程被杀、执行器被最小化暂停时，收尾的 finally 可能根本不跑，窗口就留在
+        # 跑任务的尺寸上。有了这条，下次启动一定能补还。
+        remember_pending(_to_restore)
     return ""
 
 
@@ -212,9 +231,22 @@ def fix_or_warn(task, *, resize=None, sleep=time.sleep, monotonic=time.monotonic
     True when the game is still at an untested size; the run goes on either way.
     """
     executor = getattr(task, "executor", None)
+    manager = getattr(executor, "device_manager", None)
+    # 2026-12-07: 只在「本次进程里没有正在生效的固定」时才补还遗留文件。
+    # resize_to_fix 改窗口的当下就会落盘（崩溃补还要用），那条记录代表的是
+    # **本次运行自己的**固定，不是上次没还完的遗留；这里若无条件 recover，
+    # 内层阶段一进来就会把自己这一轮刚固定的窗口还回去（窗口在全屏与原始
+    # 大小之间来回抖动，见 22:46 日志）。
+    if not _to_restore:
+        recover_pending(manager)
     size = unsupported_size(executor)
     if size is None:
         return False
+    if not auto_resize():
+        text = message(size, "设置里关掉了「跑前自动调整画面大小」")
+        task.info_set(NOTICE_KEY, text)
+        task.log_warning(text, notify=should_notify())
+        return True
     now = monotonic()
     if _last_failed_fix["at"] and now - _last_failed_fix["at"] < NOTIFY_GAP_SECONDS:
         reason = _last_failed_fix.get("reason", "")
@@ -240,18 +272,28 @@ def fix_or_warn(task, *, resize=None, sleep=time.sleep, monotonic=time.monotonic
 def fixed_for_run(task, *, restore=None, **fix_kwargs):
     """``fix_or_warn`` before the run; the window put back when the run ends.
 
-    Only the run that resized puts it back: 一键日常's children find the
-    size already fixed and leave it to the batch.  The run's end includes a
+    Only the outermost run puts it back: 一键日常's children and the stages a
+    task runs inside itself (伊瑟基础检查) find the size already fixed and
+    leave it to the run the player actually started.  The run's end includes a
     Stop and an error.
     """
+    global _RUN_DEPTH
+    with _RESTORE_LOCK:
+        outer = _RUN_DEPTH == 0
+        _RUN_DEPTH += 1
     before = _to_restore.get("id")
-    fix_or_warn(task, **fix_kwargs)
-    mine = _to_restore.get("id")
-    owner = mine is not None and mine != before
+    mine = None
+    owner = False
     try:
+        fix_or_warn(task, **fix_kwargs)
+        mine = _to_restore.get("id")
+        # 内层一律不还：它退出时外层还在跑，还了窗口就把整场任务留在原始大小上。
+        owner = outer and mine is not None and mine != before
         yield
     finally:
-        if owner and _to_restore.get("id") == mine:
+        with _RESTORE_LOCK:
+            _RUN_DEPTH = max(0, _RUN_DEPTH - 1)
+        if owner and mine is not None and _to_restore.get("id") == mine:
             give_back_now(task, restore=restore)
 
 
@@ -265,9 +307,248 @@ def give_back_now(task, *, restore=None) -> None:
     why = (restore or put_back)(entry)
     try:
         if not why:
+            forget_pending()
             task.info_set(NOTICE_KEY, restored_message())
             task.log_info(restored_message())
         else:
+            # 还不了（最小化、进程马上要退出、窗口被别人改过）：记下来，下次启动补还。
+            remember_pending(entry)
             task.log_info(f"游戏窗口没有改回原来的大小：{why}")
     except Exception:
         pass
+
+
+def _read_settings() -> dict:
+    try:
+        data = json.loads(_SETTINGS_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def auto_resize() -> bool:
+    """跑前自动把画面调到 1920×1080（设置 → 跑前自动调整画面大小，默认开）。"""
+    return bool(_read_settings().get(_AUTO_KEY, True))
+
+
+def set_auto_resize(on: bool) -> None:
+    saved = _read_settings()
+    saved[_AUTO_KEY] = bool(on)
+    try:
+        _SETTINGS_FILE.parent.mkdir(parents=True, exist_ok=True)
+        _SETTINGS_FILE.write_text(json.dumps(saved), encoding="utf-8")
+    except OSError as exc:
+        logger.warning(f"game size: setting not saved ({exc})")
+
+
+def _jsonable(value):
+    """A window placement as JSON: tuples (of tuples) become lists, ints stay."""
+    if isinstance(value, (list, tuple)):
+        return [_jsonable(item) for item in value]
+    return int(value) if isinstance(value, (int, float)) else value
+
+
+def _from_json(value):
+    """The reverse of ``_jsonable``: lists become the tuples win32 expects."""
+    if isinstance(value, list):
+        return tuple(_from_json(item) for item in value)
+    return value
+
+
+class _PendingResult:
+    """A resize remembered on disk: the fields ``restore_game_window`` reads."""
+
+    changed = True
+
+    def __init__(self, data: dict):
+        self.hwnd = int(data.get("hwnd", 0) or 0)
+        self.width = int(data.get("width", 0) or 0)
+        self.height = int(data.get("height", 0) or 0)
+        self.original_style = data.get("original_style")
+        rect = data.get("original_rect") or ()
+        self.original_rect = tuple(int(value) for value in rect) or None
+        placement = data.get("original_placement")
+        self.original_placement = _from_json(placement) if placement else None
+        self.borderless = bool(data.get("borderless", False))
+
+
+def remember_pending(entry: dict) -> None:
+    """Save a resize the run could not put back, for the next start to finish."""
+    result = entry.get("result")
+    hwnd = int(getattr(result, "hwnd", 0) or 0)
+    if not hwnd:
+        return
+    rect = tuple(int(value) for value in (getattr(result, "original_rect", None) or ()))
+    placement = getattr(result, "original_placement", None)
+    data = {
+        "hwnd": hwnd,
+        "width": int(getattr(result, "width", 0) or 0),
+        "height": int(getattr(result, "height", 0) or 0),
+        "original_style": getattr(result, "original_style", None),
+        "original_rect": list(rect),
+        "original_placement": _jsonable(placement) if placement else None,
+        "borderless": bool(getattr(result, "borderless", False)),
+    }
+    try:
+        _PENDING_FILE.parent.mkdir(parents=True, exist_ok=True)
+        _PENDING_FILE.write_text(json.dumps(data), encoding="utf-8")
+    except OSError as exc:
+        logger.warning(f"game size: pending restore not saved ({exc})")
+
+
+def forget_pending() -> None:
+    try:
+        _PENDING_FILE.unlink()
+    except OSError:
+        pass
+
+
+def recover_pending(manager=None) -> str:
+    """把上次没还回去的窗口还回去（启动时一次、开跑前一次）。
+
+    "" when there was nothing to do or it was put back; else why it was not.
+    A window that no longer exists, or that someone resized since, stops
+    being retried.
+    """
+    try:
+        data = json.loads(_PENDING_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return ""
+    if not isinstance(data, dict) or not data.get("hwnd"):
+        forget_pending()
+        return ""
+    try:
+        from src.ui.manual_resolution import restore_game_window
+    except Exception as exc:  # pragma: no cover - Windows-only imports
+        return str(exc) or type(exc).__name__
+    result = _PendingResult(data)
+    try:
+        why = restore_game_window(manager, result)
+    except Exception as exc:
+        why = str(exc) or type(exc).__name__
+    if why in ("没有改过窗口", "游戏窗口已经关了", "窗口大小之后又被改过"):
+        # Not worth trying again: the window is gone or the player owns it now.
+        forget_pending()
+        return ""
+    if not why:
+        forget_pending()
+        logger.info("the game window the last run could not put back is back")
+        return ""
+    logger.info(f"pending game window restore failed: {why}")
+    return why
+
+
+# 2026-12-07: 「软件以任何形式终止、停止、暂停，都应该解除这个全屏锁定」
+# （玩家原话）。运行中的收尾只覆盖「任务正常结束」这一条路；暂停、停止、
+# 关工具、退出、被最小化后的暂停都不经过 finally，所以这里另外接三处：
+#   暂停 → 立刻还窗口；继续 → 还是同一个任务就重新固定；
+#   正常退出（关窗口 / Esc / 退出按钮）→ atexit 还窗口；
+#   崩溃、被杀 → 改窗口当下就落盘的 pending 文件，下次启动补还。
+
+_RESTORE_LOCK = threading.RLock()
+_paused_restore: dict = {"task": None, "id": None}
+_hooks = {"installed": False}
+# 2026-12-07: 有几个 fixed_for_run 正在生效。只有最外层（玩家点的那个任务）
+# 结束时才把窗口还回去；内层阶段（伊瑟基础检查、批任务的子项）退出时不还——
+# 它退出时主任务往往还没开始跑，还了就等于把整个运行期的窗口退回了原始大小。
+_RUN_DEPTH = 0
+
+
+def _executor():
+    try:
+        from ok import og
+    except Exception:  # pragma: no cover - ok always importable in-app
+        return None
+    return getattr(og, "executor", None)
+
+
+def _put_back_locked(entry: dict, reason: str) -> None:
+    """还窗口；还不了就落盘，下次启动补还。调用方已持锁、已清空 _to_restore。"""
+    why = put_back(entry)
+    if not why:
+        forget_pending()
+        logger.info(f"{reason}，游戏窗口已改回原来的大小")
+        return
+    remember_pending(entry)
+    logger.info(f"{reason}，游戏窗口没有改回原来的大小：{why}")
+
+
+def on_executor_paused(paused: bool) -> None:
+    """执行器暂停 → 解除窗口锁定；继续 → 重新固定（同一任务仍在跑时）。"""
+    with _RESTORE_LOCK:
+        if paused:
+            _restore_for_pause()
+        else:
+            _refix_after_pause()
+
+
+def _restore_for_pause() -> None:
+    executor = _executor()
+    task = getattr(executor, "current_task", None)
+    if not _to_restore:
+        _paused_restore["task"] = None
+        _paused_restore["id"] = None
+        return
+    entry = dict(_to_restore)
+    _to_restore.clear()
+    _paused_restore["task"] = task
+    _paused_restore["id"] = entry.get("id")
+    _put_back_locked(entry, "执行器暂停")
+
+
+def _refix_after_pause() -> None:
+    task = _paused_restore.get("task")
+    saved_id = _paused_restore.get("id")
+    _paused_restore["task"] = None
+    _paused_restore["id"] = None
+    if task is None or saved_id is None:
+        return
+    if not auto_resize():
+        return
+    executor = _executor()
+    if executor is None:
+        return
+    running = getattr(executor, "current_task", None)
+    if running is not task or not bool(getattr(running, "enabled", False)):
+        # 停止（disable 把 enabled 置 False）或换了任务：窗口交给收尾还，
+        # 不要在这里又固定一次。
+        return
+    if _to_restore:
+        return
+    reason = resize_to_fix(executor)
+    if reason:
+        logger.info(f"继续运行，但画面没有调回 1920×1080：{reason}")
+        return
+    if _to_restore:
+        # 收尾的 fixed_for_run 认的是它自己那次的 id；沿用同一个，任务结束时
+        # 才会照常把窗口还回去。
+        _to_restore["id"] = saved_id
+    logger.info("继续运行，画面已重新固定")
+
+
+def restore_on_exit() -> None:
+    """进程退出（关窗口、Esc、退出按钮、异常结束）也把窗口还回去。"""
+    with _RESTORE_LOCK:
+        if not _to_restore:
+            return
+        entry = dict(_to_restore)
+        _to_restore.clear()
+        _put_back_locked(entry, "软件退出")
+
+
+def install_restore_hooks() -> None:
+    """接上暂停/继续/退出的还原（壳启动时调一次；重复调用无害）。"""
+    if _hooks["installed"]:
+        return
+    _hooks["installed"] = True
+    try:
+        from ok.core.events import communicate
+    except Exception as exc:  # pragma: no cover - ok always importable in-app
+        logger.warning(f"game size: restore hooks not installed ({exc})")
+    else:
+        communicate.executor_paused.connect(on_executor_paused)
+        try:
+            communicate.quit.connect(lambda *_: restore_on_exit())
+        except Exception:  # pragma: no cover - older ok without quit
+            pass
+    atexit.register(restore_on_exit)

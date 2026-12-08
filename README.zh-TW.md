@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="icons/icon.png" alt="YES-BD2" width="140">
+  <img src="icons/icon.png" alt="YES-Etheria" width="140">
 </p>
 
-<h1 align="center">YES-BD2</h1>
+<h1 align="center">YES-Etheria</h1>
 
 <p align="center"><b>打開工具，按一下，棕色塵埃2 的日常就跑完了。</b></p>
 
@@ -11,14 +11,14 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/fromzero1501/YES-BD2/releases/latest"><img src="https://img.shields.io/github/v/release/fromzero1501/YES-BD2?label=%E4%B8%8B%E8%BC%89&color=8b7fd6" alt="下載"></a>
+  <a href="https://github.com/fromzero1501/YES-Etheria/releases/latest"><img src="https://img.shields.io/github/v/release/fromzero1501/YES-Etheria?label=%E4%B8%8B%E8%BC%89&color=8b7fd6" alt="下載"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-8b7fd6" alt="Windows">
   <img src="https://img.shields.io/badge/1080p%20%7C%202K%20%7C%204K-8b7fd6" alt="1080p 2K 4K">
   <a href="./LICENSE"><img src="https://img.shields.io/badge/GPL--3.0-8b7fd6" alt="GPL-3.0"></a>
 </p>
 
 > [!IMPORTANT]
-> **玩家請到 [Releases](https://github.com/fromzero1501/YES-BD2/releases/latest) 下載 `yes-bd2-win32-online-setup.exe` 安裝。** 頁面上的 `Source code` 和綠色「Code → Download ZIP」是原始碼，不是安裝檔。
+> **玩家請到 [Releases](https://github.com/fromzero1501/YES-Etheria/releases/latest) 下載 `yes-etheria-win32-online-setup.exe` 安裝。** 頁面上的 `Source code` 和綠色「Code → Download ZIP」是原始碼，不是安裝檔。
 >
 > **只支援電腦版（桌面應用程式）的棕色塵埃2**，不支援手機和模擬器。
 >
@@ -56,7 +56,7 @@
 
 ## 三步開始
 
-1. 到 [Releases](https://github.com/fromzero1501/YES-BD2/releases/latest) 下載 **`yes-bd2-win32-online-setup.exe`**（約 5 MB），安裝。安裝時會連網下載其餘部分，請保持網路連線。如果 Windows 跳出「已保護您的電腦」，按「其他資訊 → 仍要執行」（安裝檔沒有付費簽章，新發布的檔案都會這樣）。
+1. 到 [Releases](https://github.com/fromzero1501/YES-Etheria/releases/latest) 下載 **`yes-etheria-win32-online-setup.exe`**（約 5 MB），安裝。安裝時會連網下載其餘部分，請保持網路連線。如果 Windows 跳出「已保護您的電腦」，按「其他資訊 → 仍要執行」（安裝檔沒有付費簽章，新發布的檔案都會這樣）。
 2. 把遊戲語言切成**簡體中文**，畫質選 FHD。
 3. 打開工具，按「**一鍵完成日常**」。遊戲沒開的話，工具會先問你要不要幫你開。
 
@@ -98,7 +98,7 @@
 |---|---|
 | 找不到遊戲 | 先把遊戲打開；裝在特別的位置的話，見下面「從原始碼執行」的路徑設定 |
 | 認不出畫面 | 檢查遊戲語言是不是簡體中文、是不是 16:9、有沒有東西擋住遊戲 |
-| 某一項一直失敗 | 打開「今日報表」看失敗原因和截圖，到 [Issues](https://github.com/fromzero1501/YES-BD2/issues) 告訴我們 |
+| 某一項一直失敗 | 打開「今日報表」看失敗原因和截圖，到 [Issues](https://github.com/fromzero1501/YES-Etheria/issues) 告訴我們 |
 
 回報時附上今日報表的截圖最有幫助。截圖可能看得到遊戲帳號資訊，貼之前先看一下。
 
@@ -128,7 +128,7 @@
 | 狀況 | 怎麼辦 |
 |---|---|
 | 登入失敗、密碼不對 | 打帳號密碼不是 PIN；Microsoft 帳號要打微軟帳號密碼；只允許 Windows Hello 的話先按「幫我關掉」 |
-| 出現「516」或「未啟用對伺服器的遠端存取／遠端電腦已關閉」 | 這是連不上分身，不是密碼問題。依序試：重開工具再按一次 → 重新開機再試（剛設定完常要重開機）→ 用過系統優化／精簡工具或裝過 RDP Wrapper 的電腦可能不能用。還不行請到 [Issues](https://github.com/fromzero1501/YES-BD2/issues) 附上 `%LOCALAPPDATA%\bd2-auto\clone-desktop\viewer.log` |
+| 出現「516」或「未啟用對伺服器的遠端存取／遠端電腦已關閉」 | 這是連不上分身，不是密碼問題。依序試：重開工具再按一次 → 重新開機再試（剛設定完常要重開機）→ 用過系統優化／精簡工具或裝過 RDP Wrapper 的電腦可能不能用。還不行請到 [Issues](https://github.com/fromzero1501/YES-Etheria/issues) 附上 `%LOCALAPPDATA%\bd2-auto\clone-desktop\viewer.log` |
 | 分身程式不見了 | 防毒軟體（例如 360、火絨）可能刪掉了：把 `%LOCALAPPDATA%\bd2-auto\clone-desktop` 設為信任，再按「第一次設定」 |
 | 電腦關不了機 | 先按 X 關掉分身視窗；或在工作管理員 →「使用者」裡登出處理程序較少的同名使用者 |
 
@@ -138,8 +138,8 @@
 
 | 檔案 | 說明 |
 |---|---|
-| `yes-bd2-win32-online-setup.exe` | **選這個**。約 5 MB，安裝時再連網下載其餘部分，通常比較快 |
-| `yes-bd2-win32-Full-setup.exe` | 完整離線安裝包，檔案很大；安裝時不能連網才用 |
+| `yes-etheria-win32-online-setup.exe` | **選這個**。約 5 MB，安裝時再連網下載其餘部分，通常比較快 |
+| `yes-etheria-win32-Full-setup.exe` | 完整離線安裝包，檔案很大；安裝時不能連網才用 |
 
 GitHub 自動附的 `Source code` 壓縮包和 `yes-bd2-win32.zip` 不是安裝包，一般玩家不用下載。
 
@@ -149,8 +149,8 @@ GitHub 自動附的 `Source code` 壓縮包和 `yes-bd2-win32.zip` 不是安裝�
 原始碼方式**不會自動更新**，需要自己 `git pull`。
 
 ```powershell
-git clone https://github.com/fromzero1501/YES-BD2.git
-cd YES-BD2
+git clone https://github.com/fromzero1501/YES-Etheria.git
+cd YES-Etheria
 py -3.12 -m venv .venv
 .\.venv\Scripts\pip install -r requirements.txt
 .\start.bat
@@ -159,8 +159,8 @@ py -3.12 -m venv .venv
 遊戲不在預設位置時，啟動前先設定：
 
 ```powershell
-$env:OK_BD2_LAUNCHER_PATH = "C:\Path\To\Browndust2Starter.exe"
-$env:OK_BD2_GAME_PATH = "D:\Path\To\BrownDust II.exe"
+$env:OK_Etheria_LAUNCHER_PATH = "C:\Path\To\Browndust2Starter.exe"
+$env:OK_Etheria_GAME_PATH = "D:\Path\To\BrownDust II.exe"
 ```
 
 依賴以 `pyproject.toml` 和 `uv.lock` 為準，`requirements*.txt` 由 uv 匯出，不要手改。
@@ -176,7 +176,7 @@ $env:OK_BD2_GAME_PATH = "D:\Path\To\BrownDust II.exe"
 
 ## 致謝
 
-YES-BD2 基於 [GodRaymond233/ok-bd2](https://github.com/GodRaymond233/ok-bd2) 製作，框架和一鍵更新來自 [ok-script](https://github.com/ok-oldking/ok-script)。也謝謝：
+YES-Etheria 基於 [GodRaymond233/ok-bd2](https://github.com/GodRaymond233/ok-bd2) 製作，框架和一鍵更新來自 [ok-script](https://github.com/ok-oldking/ok-script)。也謝謝：
 
 - [BD2DB 圖鑑](https://browndust2-db.souseha.com/)：遊戲名稱與資料
 - B站 [時樂淵](https://space.bilibili.com/14949646)：跑商售賣物品表

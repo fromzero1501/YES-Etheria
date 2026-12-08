@@ -1,6 +1,6 @@
 """打开工具就自动跑一键日常：玩家在首页自己勾（默认不勾）。
 
-Leo 2026-10-09（玩家建议 YES-BD2 issue #1：配合 Windows 任务计划程序每天
+Leo 2026-10-09（玩家建议 YES-Etheria issue #1：配合 Windows 任务计划程序每天
 开工具跑日常）：之前拿掉的「打开就跑」改成玩家自己在首页选；同一个勾
 也打开启动器的「自动启动」，点启动器就会一路跑到日常。勾了之后，
 工具打开几秒后照「跑没跑完的」开始（不跳确认视窗，倒数就是确认），今天（周常是本周）做完的不再跑；
@@ -46,7 +46,7 @@ GAP_AFTER_RUN_S = 5 * 60
 _due: float | None = None
 # A scheduled start waiting for the tool to be free: since when.
 _waiting_since: float | None = None
-# The 帳號 the slot runs (YES-BD2 #64), switched to once the tool is free.
+# The 帳號 the slot runs (YES-Etheria #64), switched to once the tool is free.
 _account = ""
 # The slot's own items (Leo 2026-10-29), None = the 帳號's ticks.
 _tasks: list[str] | None = None
@@ -90,7 +90,7 @@ def set_launcher_auto_start(on: bool) -> bool:
 def where() -> str:
     """在桌面跑 or 在桌面分身跑 for 打开就自动跑 (玩家 2026-11-16); 定时启动
     has its own (scheduled_start.Settings.in_clone)."""
-    from src.tasks.DailyBatchTask import AUTO_WHERE_HERE, AUTO_WHERE_KEY, AUTO_WHERE_OPTIONS
+    from src.ui.shell.batch_modes import AUTO_WHERE_HERE, AUTO_WHERE_KEY, AUTO_WHERE_OPTIONS
 
     batch = data.task_by_name(data.DAILY_BATCH)
     value = (getattr(batch, "config", None) or {}).get(AUTO_WHERE_KEY, AUTO_WHERE_HERE)
@@ -98,7 +98,7 @@ def where() -> str:
 
 
 def set_where(value: str) -> None:
-    from src.tasks.DailyBatchTask import AUTO_WHERE_KEY, AUTO_WHERE_OPTIONS
+    from src.ui.shell.batch_modes import AUTO_WHERE_KEY, AUTO_WHERE_OPTIONS
 
     batch = data.task_by_name(data.DAILY_BATCH)
     if batch is not None and value in AUTO_WHERE_OPTIONS:
@@ -107,7 +107,7 @@ def set_where(value: str) -> None:
 
 def set_in_clone(on: bool) -> None:
     """首页's 在桌面分身跑 box under 打开就自动跑日常."""
-    from src.tasks.DailyBatchTask import AUTO_WHERE_CLONE, AUTO_WHERE_HERE
+    from src.ui.shell.batch_modes import AUTO_WHERE_CLONE, AUTO_WHERE_HERE
 
     set_where(AUTO_WHERE_CLONE if on else AUTO_WHERE_HERE)
 
@@ -115,7 +115,7 @@ def set_in_clone(on: bool) -> None:
 def in_clone_chosen(scheduled: bool = False) -> bool:
     """The player chose 在桌面分身跑 (for 打开就跑, or for 定时启动 when
     ``scheduled``) and this PC has the 桌面分身."""
-    from src.tasks.DailyBatchTask import AUTO_WHERE_CLONE
+    from src.ui.shell.batch_modes import AUTO_WHERE_CLONE
     from src.ui.shell import clone_flow
 
     if not clone_flow.available():
@@ -172,7 +172,7 @@ def maybe_start(scheduled: bool = False) -> bool:
         return False
     if scheduled and not schedule_ui.before_start(_tasks, _item_settings):
         return False
-    from src.tasks.DailyBatchTask import RUN_MODE_INCOMPLETE
+    from src.ui.shell.batch_modes import RUN_MODE_INCOMPLETE
 
     if in_clone_chosen(scheduled) and _start_in_clone(scheduled):
         return True
@@ -189,7 +189,7 @@ def maybe_start(scheduled: bool = False) -> bool:
 def _start_in_clone(scheduled: bool) -> bool:
     """The run goes to the 桌面分身; False when it cannot (then it runs on
     the desktop as before: 「目標是完成任務」)."""
-    from src.tasks.DailyBatchTask import RUN_MODE_INCOMPLETE
+    from src.ui.shell.batch_modes import RUN_MODE_INCOMPLETE
     from src.ui.shell import clone_flow, schedule_ui
     from src.ui.shell.widgets import t, tf
     from src.utils import scheduled_start

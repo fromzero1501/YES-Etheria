@@ -1,4 +1,4 @@
-"""The cursor stays on the scroll point around the wheel (YES-BD2 #11).
+"""The cursor stays on the scroll point around the wheel (YES-Etheria #11).
 
 A player's 活动 list went up (six wheels, 0.15 s apart) but never down (one
 wheel): the single wheel was sent the moment the cursor arrived and the
@@ -11,7 +11,7 @@ from unittest.mock import patch
 
 import numpy as np
 
-from src.tasks.BaseBD2Task import SCROLL_POINTER_SETTLE_SECONDS, BaseBD2Task
+from src.tasks.BaseEtheriaTask import SCROLL_POINTER_SETTLE_SECONDS, BaseEtheriaTask
 
 
 def _task(events):
@@ -24,7 +24,7 @@ def _task(events):
         def scroll(self, x, y, amount):
             events.append(("wheel", x, y, amount))
 
-    task = object.__new__(BaseBD2Task)
+    task = object.__new__(BaseEtheriaTask)
     task.capture_frame = lambda: np.zeros((1080, 1920, 3), dtype=np.uint8)
     task.sleep = lambda seconds: events.append(("after", seconds))
 
@@ -41,11 +41,11 @@ class ScrollPointerSettleTest(unittest.TestCase):
         events = []
         task, interaction = _task(events)
         with (
-            patch.object(BaseBD2Task, "executor", SimpleNamespace(interaction=interaction)),
+            patch.object(BaseEtheriaTask, "executor", SimpleNamespace(interaction=interaction)),
             patch("win32api.SetCursorPos", lambda pos: events.append(("cursor", pos))),
             patch("time.sleep", lambda seconds: events.append(("wait", seconds))),
         ):
-            BaseBD2Task.scroll_client(task, (0.22, 0.5), amount, **kwargs)
+            BaseEtheriaTask.scroll_client(task, (0.22, 0.5), amount, **kwargs)
         return events
 
     def test_one_wheel_waits_for_the_pointer_on_both_sides(self):
@@ -89,7 +89,7 @@ class RealWheelTest(unittest.TestCase):
         task._bring_game_to_foreground = lambda: front
         task._point_on_game = lambda point: on_game
         with (
-            patch.object(BaseBD2Task, "executor", SimpleNamespace(interaction=interaction)),
+            patch.object(BaseEtheriaTask, "executor", SimpleNamespace(interaction=interaction)),
             patch("win32api.SetCursorPos", lambda pos: events.append(("cursor", pos))),
             patch(
                 "win32api.mouse_event",
@@ -98,7 +98,7 @@ class RealWheelTest(unittest.TestCase):
             ),
             patch("time.sleep", lambda seconds: None),
         ):
-            done = BaseBD2Task.wheel_client_real(task, (0.5, 0.8), notches, after_sleep=0.8)
+            done = BaseEtheriaTask.wheel_client_real(task, (0.5, 0.8), notches, after_sleep=0.8)
         return done, events
 
     def test_notches_turn_the_real_wheel_over_the_point(self):

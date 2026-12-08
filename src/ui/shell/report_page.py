@@ -16,7 +16,6 @@ from PySide6.QtWidgets import QGridLayout, QWidget
 from src.tasks import run_log, run_report
 from src.ui.shell import data, theme
 from src.ui.shell.page import Page
-from src.ui.shell.trade_line import TradeLine
 from src.ui.shell.widgets import (
     Card,
     Picture,
@@ -164,10 +163,6 @@ class TaskRuns(QWidget):
                 detail.addWidget(Text(note, "bad" if state == run_log.FAIL else "muted", wrap=True))
             if run.get("fps_tools"):
                 detail.addWidget(Text(fps_line(run["fps_tools"]), "warn", wrap=True))
-            if run.get("trade"):
-                trade = TradeLine()
-                trade.set_trade(run["trade"])
-                detail.addWidget(trade)
             lines.addLayout(detail, index, 2)
             took = Text(
                 fmt_clock(run["duration"]) if run.get("duration") is not None else "", "muted"

@@ -35,9 +35,9 @@ class BaseOcrNeverShrinksTest(unittest.TestCase):
         import numpy as np
         from ok import BaseTask
 
-        from src.tasks.BaseBD2Task import BaseBD2Task
+        from src.tasks.BaseEtheriaTask import BaseEtheriaTask
 
-        task = object.__new__(BaseBD2Task)
+        task = object.__new__(BaseEtheriaTask)
         seen = []
         with mock.patch.object(BaseTask, "ocr", lambda _self, *a, **k: seen.append(k) or [], create=True):
             task.ocr(frame=np.zeros((1440, 2560, 3), np.uint8), target_height=720, reread=False)

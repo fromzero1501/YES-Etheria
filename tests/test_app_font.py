@@ -21,7 +21,7 @@ class AppFontTest(unittest.TestCase):
         self.addCleanup(QApplication.instance().setFont, previous_app_font)
 
         apply_app_font()
-        self.assertTrue(QApplication.instance().property("bd2_bundled_font_loaded"))
+        self.assertTrue(QApplication.instance().property("etheria_bundled_font_loaded"))
         families = list(font_families())
         self.assertEqual(fontFamilies(), families)
         self.assertEqual(QApplication.instance().font().families(), families)

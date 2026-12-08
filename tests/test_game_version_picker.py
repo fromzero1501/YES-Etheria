@@ -80,7 +80,7 @@ class PickerTest(unittest.TestCase):
         dialog = picker.GameVersionPicker(None, self.choices("", ""))
         card = dialog.cards[1]
         self.assertFalse(card.use_folder(str(self.root)))  # no BrownDust II.exe there
-        folder = make_game(self.root, "Games/BD2 liberated")
+        folder = make_game(self.root, "Games/Etheria liberated")
         self.assertTrue(card.use_folder(folder))
         dialog.pick("10000002")
         self.assertTrue(dialog.ok_button.isEnabled())
@@ -90,7 +90,7 @@ class PickerTest(unittest.TestCase):
         self.assertEqual(saved["paths"], {"10000002": folder})
 
     def test_exe_picked_instead_of_folder(self):
-        folder = make_game(self.root, "BD2")
+        folder = make_game(self.root, "Etheria")
         self.assertEqual(game_path.game_folder(Path(folder) / game_path.DEFAULT_GAME_EXE), folder)
         self.assertEqual(game_path.game_folder(""), "")
 
@@ -125,7 +125,7 @@ class GamePathChoicesTest(unittest.TestCase):
 
     def test_picked_folder_beats_starter_and_choice_keeps_paths(self):
         starter = make_game(self.root, "Neowiz/Browndust2_10000001")
-        picked = make_game(self.root, "Elsewhere/BD2")
+        picked = make_game(self.root, "Elsewhere/Etheria")
         game_path.set_game_path("10000002", picked, self.file)
         game_path.set_chosen_game_id("10000002", self.file)
         with mock.patch(
@@ -140,7 +140,7 @@ class GamePathChoicesTest(unittest.TestCase):
         self.assertEqual(game_path.saved_game_paths(self.file), {"10000002": picked})
 
     def test_launch_id_follows_a_picked_folder_the_starter_does_not_list(self):
-        picked = make_game(self.root, "Elsewhere/BD2")
+        picked = make_game(self.root, "Elsewhere/Etheria")
         with (
             mock.patch("src.game_path.GAME_VERSION_FILE", self.file),
             mock.patch("src.game_path._neowiz_registered_games", return_value=[]),

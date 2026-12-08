@@ -110,7 +110,7 @@ def reset_dismissed() -> None:
 
     _dismissed_game_day.clear()
     _day_records.clear()
-    set_record_file(Path(tempfile.mkdtemp(prefix="bd2-followers-")) / RECORD_FILE_NAME)
+    set_record_file(Path(tempfile.mkdtemp(prefix="etheria-followers-")) / RECORD_FILE_NAME)
 
 
 def set_record_file(path: Path | str | None) -> None:

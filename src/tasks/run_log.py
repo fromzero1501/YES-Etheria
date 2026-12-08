@@ -103,7 +103,7 @@ def add(
         "images": {kind: list(paths) for kind, paths in (images or {}).items() if paths},
     }
     if trade:
-        # What a trade run sold and cooked (YES-BD2 #6).
+        # What a trade run sold and cooked (YES-Etheria #6).
         entry["trade"] = trade
     if state == FAIL:
         # 今日报表 says which FPS tool was open when it failed (Leo 2026-11-04).

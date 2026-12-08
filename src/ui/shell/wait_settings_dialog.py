@@ -1,4 +1,4 @@
-"""「网络慢时的等待」：打开游戏和登录等多久、重试几次（YES-BD2 #56）。
+"""「网络慢时的等待」：打开游戏和登录等多久、重试几次（YES-Etheria #56）。
 
 One row per number (src/utils/wait_settings.py), each with its range and
 default under it; 恢复默认 / 取消 / 确定, kept only on 确定.

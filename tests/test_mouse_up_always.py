@@ -5,8 +5,8 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from src.interaction import BD2Interaction as module
-from src.interaction.BD2Interaction import BD2Interaction
+from src.interaction import EtheriaInteraction as module
+from src.interaction.EtheriaInteraction import EtheriaInteraction
 
 DOWN, UP, MOVE = "down", "up", "move"
 WIN32CON = SimpleNamespace(WM_LBUTTONDOWN=DOWN, WM_LBUTTONUP=UP, WM_MOUSEMOVE=MOVE, MK_LBUTTON=1)
@@ -18,7 +18,7 @@ class _Stop(Exception):
 
 
 def _interaction():
-    interaction = object.__new__(BD2Interaction)
+    interaction = object.__new__(EtheriaInteraction)
     interaction._input_lock = threading.RLock()
     interaction._operating = False
     interaction.capture = SimpleNamespace(

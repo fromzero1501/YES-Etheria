@@ -178,7 +178,7 @@ def upload(
         method="POST",
         headers={
             "Content-Type": "text/plain; charset=ascii",
-            "User-Agent": f"YES-BD2/{version or _version()}",
+            "User-Agent": f"yesEtheria/{version or _version()}",
         },
     )
     try:

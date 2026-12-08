@@ -115,6 +115,10 @@ class HdrAwareWindowsGraphicsCapture(WindowsGraphicsCaptureMethod):
         self._hdr_lut: np.ndarray | None = None
         self._hdr_checked_at = 0.0
         self._cputex_format = None
+        # Size the staging texture was created for: the frame pool can be
+        # rebuilt between frames, and a shape taken from a stale size reads
+        # past the mapped buffer -> access violation in native code.
+        self._cputex_size = None
         super().__init__(hwnd_window)
 
     def start_or_stop(self, capture_cursor=False):
@@ -153,6 +157,7 @@ class HdrAwareWindowsGraphicsCapture(WindowsGraphicsCaptureMethod):
             self.cputex.Release()
             self.cputex = None
             self._cputex_format = None
+            self._cputex_size = None
         if reset_device:
             self.create_device()
         pixel_format = (
@@ -184,7 +189,20 @@ class HdrAwareWindowsGraphicsCapture(WindowsGraphicsCaptureMethod):
             tex = frame.Surface.astype(self.IDirect3DDxgiInterfaceAccess).GetInterface(
                 self.d3d11.ID3D11Texture2D.GUID).astype(self.d3d11.ID3D11Texture2D)
             desc = tex.GetDesc()
-            if self.cputex is None or self._cputex_format != desc.Format:
+            # Take the shape from the texture itself, not from the cached
+            # last_size: while the frame pool is being rebuilt the two disagree,
+            # and a view built on the stale size reads past the mapped buffer.
+            # That is native memory corruption, not a Python exception - it
+            # kills the process before any handler can run.
+            tex_width, tex_height = desc.Width, desc.Height
+            if tex_width <= 0 or tex_height <= 0:
+                logger.warning(f"convert_dx_frame bad texture size {tex_width}x{tex_height}")
+                return None
+            if (
+                self.cputex is None
+                or self._cputex_format != desc.Format
+                or self._cputex_size != (tex_width, tex_height)
+            ):
                 if self.cputex is not None:
                     self.cputex.Release()
                     self.cputex = None
@@ -194,21 +212,35 @@ class HdrAwareWindowsGraphicsCapture(WindowsGraphicsCaptureMethod):
                 desc.MiscFlags = 0
                 self.cputex = dxdevice.CreateTexture2D(ctypes.byref(desc), None)
                 self._cputex_format = desc.Format
+                self._cputex_size = (tex_width, tex_height)
 
             immediate_dc.CopyResource(self.cputex, tex)
             mapinfo = immediate_dc.Map(self.cputex, 0, self.d3d11.D3D11_MAP_READ, 0)
             mapped = True
-            height, width = self.last_size.Height, self.last_size.Width
-            if self._cputex_format == DXGI_FORMAT_R16G16B16A16_FLOAT:
+            height, width = tex_height, tex_width
+            bytes_per_pixel = 8 if self._cputex_format == DXGI_FORMAT_R16G16B16A16_FLOAT else 4
+            row_bytes = width * bytes_per_pixel
+            p_data = mapinfo.pData
+            # A null or short mapping has nothing safe to read; index into it
+            # and the access violation happens in native code.
+            if p_data is None or getattr(p_data, "value", 1) in (None, 0) or mapinfo.RowPitch < row_bytes:
+                logger.warning(
+                    f"convert_dx_frame unusable map: RowPitch={mapinfo.RowPitch} "
+                    f"need={row_bytes} size={width}x{height}"
+                )
+                self.last_size = frame.ContentSize
+                need_reset_framepool = True
+            elif self._cputex_format == DXGI_FORMAT_R16G16B16A16_FLOAT:
                 raw = np.ctypeslib.as_array(
-                    ctypes.cast(mapinfo.pData, ctypes.POINTER(ctypes.c_uint16)),
+                    ctypes.cast(p_data, ctypes.POINTER(ctypes.c_uint16)),
                     (height, mapinfo.RowPitch // 8, 4),
                 )[:, :width]
                 lut = self._hdr_lut if self._hdr_lut is not None else srgb_lut_for_float16(1.0)
                 return float16_rgba_to_bgra(raw, lut)
-            return np.ctypeslib.as_array(
-                ctypes.cast(mapinfo.pData, PBYTE), (height, mapinfo.RowPitch // 4, 4)
-            )[:, :width].copy()
+            else:
+                return np.ctypeslib.as_array(
+                    ctypes.cast(p_data, PBYTE), (height, mapinfo.RowPitch // 4, 4)
+                )[:, :width].copy()
         except OSError as e:
             if e.winerror == self.d3d11.DXGI_ERROR_DEVICE_REMOVED or e.winerror == self.d3d11.DXGI_ERROR_DEVICE_RESET:
                 need_reset_framepool = True

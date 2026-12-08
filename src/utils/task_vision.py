@@ -221,7 +221,7 @@ BRIGHTNESS_SHIFT_MIN_CONTRAST = 0.35
 
 def _brightness_shifted_match(frame, spec, config, template_dir, cache, *, loader, **kwargs):
     """The best shape match with the pixel gate taken after brightness matching
-    (YES-BD2 #16: template 0.95+, plain pixel score 0.81-0.87 under HDR)."""
+    (YES-Etheria #16: template 0.95+, plain pixel score 0.81-0.87 under HDR)."""
     loose = match_template(
         frame, replace(spec, min_pixel_score=0.0, brightness_tolerant=False),
         config, template_dir, cache, loader=loader, **kwargs,

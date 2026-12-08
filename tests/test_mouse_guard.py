@@ -7,7 +7,7 @@ import unittest
 from types import SimpleNamespace
 from unittest import mock
 
-from src.interaction.BD2Interaction import BD2Interaction
+from src.interaction.EtheriaInteraction import EtheriaInteraction
 from src.tasks import takeover
 from src.utils import game_status_bar, mouse_guard
 
@@ -60,7 +60,7 @@ class InteractionTest(unittest.TestCase):
         self.addCleanup(_reset)
 
     def interaction(self):
-        interaction = object.__new__(BD2Interaction)
+        interaction = object.__new__(EtheriaInteraction)
         interaction._input_lock = threading.RLock()
         interaction._operating = False
         interaction.cursor_position = (320, 70)
@@ -72,7 +72,7 @@ class InteractionTest(unittest.TestCase):
         mouse_guard.set_hooked(True)
         interaction = self.interaction()
         seen = []
-        with mock.patch("src.interaction.BD2Interaction.GetCursorPos", return_value=(320, 70)):
+        with mock.patch("src.interaction.EtheriaInteraction.GetCursorPos", return_value=(320, 70)):
             interaction.operate(lambda: seen.append(mouse_guard.active()), block=True)
         self.assertEqual([True], seen)
         self.assertFalse(mouse_guard.active())
@@ -80,7 +80,7 @@ class InteractionTest(unittest.TestCase):
 
     def test_without_it_blockinput_as_before(self):
         interaction = self.interaction()
-        with mock.patch("src.interaction.BD2Interaction.GetCursorPos", return_value=(1, 1)):
+        with mock.patch("src.interaction.EtheriaInteraction.GetCursorPos", return_value=(1, 1)):
             interaction.operate(lambda: None, block=True)
         self.assertEqual(
             [mock.call(True), mock.call(False)], interaction.user32.BlockInput.call_args_list

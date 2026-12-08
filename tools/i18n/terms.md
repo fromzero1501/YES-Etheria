@@ -1,4 +1,4 @@
-# BD2 term table (source: souseha BD2DB, https://browndust2-db.souseha.com, its en/ja/ko pages)
+# Etheria term table (source: souseha BD2DB, https://browndust2-db.souseha.com, its en/ja/ko pages)
 
 Use these EXACTLY whenever the Chinese term (or its short form) appears in a sentence.
 Game item / cartridge / dish / character names are in names.json (CN -> en/ja/ko); use those exactly too.

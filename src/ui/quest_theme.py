@@ -73,7 +73,7 @@ def _install_framework_fonts(families_list: tuple[str, ...]) -> None:
     from ok.ui.qt.start.LogWindow import LogWindow
     from ok.ui.qt.util import app as app_module
 
-    if getattr(StyleSheet, "_bd2_fonts_installed", False):
+    if getattr(StyleSheet, "_etheria_fonts_installed", False):
         return
     original_content = StyleSheet.content
     original_log_theme = LogWindow._apply_theme
@@ -107,7 +107,7 @@ def _install_framework_fonts(families_list: tuple[str, ...]) -> None:
     StyleSheet.content = content
     LogWindow._apply_theme = log_theme
     app_module.init_app_config = init_app_config
-    StyleSheet._bd2_fonts_installed = True
+    StyleSheet._etheria_fonts_installed = True
 
 
 def apply_app_font() -> None:
@@ -125,12 +125,12 @@ def apply_app_font() -> None:
     app = QApplication.instance()
     if app is None:
         return
-    if not app.property("bd2_bundled_font_loaded"):
+    if not app.property("etheria_bundled_font_loaded"):
         from PySide6.QtGui import QFontDatabase
 
         folder = Path(__file__).resolve().parents[2] / "assets/fonts"
         font_ids = [QFontDatabase.addApplicationFont(str(folder / name)) for name in _FONT_FILES]
-        app.setProperty("bd2_bundled_font_loaded", all(font_id >= 0 for font_id in font_ids))
+        app.setProperty("etheria_bundled_font_loaded", all(font_id >= 0 for font_id in font_ids))
     font = app.font()
     font.setFamilies(families)
     app.setFont(font)

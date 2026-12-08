@@ -9,7 +9,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-# YES-BD2 releases are tags that scripts/sync_public.py puts on the synced
+# YES-Etheria releases are tags that scripts/sync_public.py puts on the synced
 # snapshot commits; each commit title is the name of one merged change.
 $releaseCommit = git rev-list -n 1 $ReleaseTag 2>$null
 if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($releaseCommit)) {
@@ -72,7 +72,7 @@ if ($entries.Count -eq 0) {
 }
 
 $releaseNotes = @(
-    "## YES-BD2 $ReleaseTag"
+    "## YES-Etheria $ReleaseTag"
     ""
     if ($previousTag) {
         "### 更新内容 $previousTag -> $ReleaseTag"
@@ -84,8 +84,8 @@ $releaseNotes = @(
     ""
     "### 下载包说明"
     ""
-    "- [yes-bd2-win32-online-setup.exe](https://github.com/fromzero1501/YES-BD2/releases/download/$ReleaseTag/yes-bd2-win32-online-setup.exe) 在线安装包（推荐，约 5 MB），安装时联网下载其余部分。"
-    "- [yes-bd2-win32-Full-setup.exe](https://github.com/fromzero1501/YES-BD2/releases/download/$ReleaseTag/yes-bd2-win32-Full-setup.exe) 完整离线安装包，文件很大，安装时不能联网才用。"
+    "- [yes-etheria-win32-online-setup.exe](https://github.com/fromzero1501/YES-Etheria/releases/download/$ReleaseTag/yes-etheria-win32-online-setup.exe) 在线安装包（推荐，约 5 MB），安装时联网下载其余部分。"
+    "- [yes-etheria-win32-Full-setup.exe](https://github.com/fromzero1501/YES-Etheria/releases/download/$ReleaseTag/yes-etheria-win32-Full-setup.exe) 完整离线安装包，文件很大，安装时不能联网才用。"
     "- 两种装好后完全一样，打开工具时都会自动更新。"
     "- 不要下载 yes-bd2-win32.zip 或 Source code 压缩包。"
 ) -join "`n"

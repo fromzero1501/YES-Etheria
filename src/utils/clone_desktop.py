@@ -1325,9 +1325,9 @@ def _starting_the_game(children, names: set[str]) -> bool:
 def close_play_games_launcher() -> list[int]:
     """In the clone, close Google Play Games' own launcher once the game runs.
 
-    Live 2026-10-04: starting BD2 through googleplaygames://launch in the
+    Live 2026-10-04: starting Etheria through googleplaygames://launch in the
     clone starts Play Games' Service.exe there; Play Games does not support
-    remote sessions, so it shows error SE102 over the game.  BD2 itself is
+    remote sessions, so it shows error SE102 over the game.  Etheria itself is
     started by the system-wide Play Games service and keeps running.  Only
     this clone session's copy is closed; the one on the real desktop stays.
 

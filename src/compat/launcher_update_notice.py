@@ -6,8 +6,8 @@ from PySide6.QtWidgets import QMessageBox
 
 from src.compat.update_card_ui import launcher_supports_update_check
 
-PATCH_MARKER = "_ok_bd2_launcher_update_notice_enabled"
-NOTICE_SHOWN_MARKER = "_ok_bd2_launcher_update_notice_shown"
+PATCH_MARKER = "_ok_etheria_launcher_update_notice_enabled"
+NOTICE_SHOWN_MARKER = "_ok_etheria_launcher_update_notice_shown"
 
 
 def launcher_requires_reinstall(version) -> bool:

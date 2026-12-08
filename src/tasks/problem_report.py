@@ -131,7 +131,7 @@ class _Ring(logging.Handler):
             _whole_add(record.created, record.levelno, message, record.thread)
         # ok-script logs every info_set as a line; a run going home after a
         # failure wrote enough of them that the summary kept only those and
-        # lost the failure itself (YES-BD2 issue #5, 2026-10-09).
+        # lost the failure itself (YES-Etheria issue #5, 2026-10-09).
         if cleaned.startswith((INFO_SET_PREFIX, DIAGNOSTIC_PREFIX)):
             return
         self.lines.append((record.created, record.levelno, record.thread, message))
@@ -172,7 +172,7 @@ def _attach() -> None:
 
 
 def _clean(message: str) -> str:
-    """'BaseBD2Task:每周跑图：开始' -> '每周跑图：开始'; the first line only."""
+    """'BaseEtheriaTask:每周跑图：开始' -> '每周跑图：开始'; the first line only."""
     text = str(message or "").strip().splitlines()[0] if message else ""
     head, sep, rest = text.partition(":")
     if sep and head and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", head):
@@ -434,7 +434,7 @@ def _last_frame(executor):
         return None
 
 
-_WATCH_MARKER = "_bd2_problem_report_frames"
+_WATCH_MARKER = "_etheria_problem_report_frames"
 
 
 def _watch_frames() -> None:
@@ -949,7 +949,7 @@ def note_problem(task, how: str, note: str = "") -> None:
 
 def _stage(task) -> str:
     try:
-        from src.tasks.BaseBD2Task import task_info_snapshot
+        from src.tasks.BaseEtheriaTask import task_info_snapshot
 
         info = task_info_snapshot(task)
     except Exception:

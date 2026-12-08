@@ -1,10 +1,10 @@
-"""工具不是从 yes-bd2 启动器打开时，补上启动器本来会传进来的版本资讯。
+"""工具不是从 yes-etheria 启动器打开时，补上启动器本来会传进来的版本资讯。
 
 启动器开工具时会带 PYAPPIFY_VERSION、PYAPPIFY_EXECUTABLE 等环境变量；
 「检查更新」靠它们去问启动器有哪些版本。从桌面分身、管理员重开或其他
 方式打开的工具没有这些变量，pyappify 直接报
 「does not support checking for updates for pyappify_version: None」，
-所以永远看不到新版（YES-BD2 issue #2；4K 实测 10-09：启动器开的每次都
+所以永远看不到新版（YES-Etheria issue #2；4K 实测 10-09：启动器开的每次都
 成功，分身开的每次都失败，而启动器本身 4.5 秒就答出全部版本）。
 
 这里从安装文件夹找回启动器（<根>\\<名字>.exe）和 data\\apps\\<名字>\\app.json，

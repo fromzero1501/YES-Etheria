@@ -33,7 +33,7 @@ class PvpDialogParsingTest(unittest.TestCase):
         self.assertIsNone(parse_free_cocktails("+1.42K"))
 
     def test_free_cocktails_past_99_are_read(self):
-        # YES-BD2 #98 (v0.4.24 2026-12-01): 「右上角读到 341/40」 after 40
+        # YES-Etheria #98 (v0.4.24 2026-12-01): 「右上角读到 341/40」 after 40
         # battles were set, so 取消 was pressed instead of 战斗开始.  273/40
         # (player v0.2.11 2026-10-24) was proven real on the 问题摘要 frame.
         self.assertEqual(341, parse_free_cocktails("341/40 +1.18K"))

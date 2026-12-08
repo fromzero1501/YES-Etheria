@@ -27,7 +27,7 @@ def active() -> bool:
 def scratch() -> Path:
     """This test run's temporary folder, removed when the run ends."""
     if not _scratch:
-        path = Path(tempfile.mkdtemp(prefix="bd2-tests-"))
+        path = Path(tempfile.mkdtemp(prefix="etheria-tests-"))
         atexit.register(shutil.rmtree, path, True)
         _scratch.append(path)
     return _scratch[0]

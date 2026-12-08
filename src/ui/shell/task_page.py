@@ -463,7 +463,7 @@ class TaskPage(Page):
     def _start_parts(self, item: _Item) -> None:
         """每日结算's 单独跑一次: 一键日常 with only its items, each at its own
         place."""
-        from src.tasks.DailyBatchTask import RUN_MODE_ALL
+        from src.ui.shell.batch_modes import RUN_MODE_ALL
         from src.utils import scheduled_start
 
         keys = [part.key for part in data.card_parts(item.child)]
@@ -511,7 +511,7 @@ class TaskPage(Page):
         self.refresh()
 
     def _start_batch(self) -> None:
-        from src.tasks.DailyBatchTask import RUN_MODE_ALL
+        from src.ui.shell.batch_modes import RUN_MODE_ALL
 
         actions.start(self.batch(), self.window(), RUN_MODE_ALL)
         self.refresh()

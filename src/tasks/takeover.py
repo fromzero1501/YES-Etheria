@@ -23,17 +23,49 @@ Ignored:
 
 A paused run is not stopped (decision 8 of the 10-10 plan, its default: 暂停 is there so the player
 can step in); it is marked ``player_stepped_in`` and, after 继续, looks at
-the screen again before its next press (BaseBD2Task.sleep).
+the screen again before its next press (BaseEtheriaTask.sleep).
 """
 
 from __future__ import annotations
 
+import json
 import sys
 import threading
+from pathlib import Path
 
 from ok import Logger
 
 logger = Logger.get_logger(__name__)
+
+ROOT = Path(__file__).resolve().parents[2]
+SETTINGS_FILE = ROOT / "configs" / "takeover.json"
+ENABLED_KEY = "stop_on_player_input"
+
+
+def _read() -> dict:
+    try:
+        saved = json.loads(SETTINGS_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return saved if isinstance(saved, dict) else {}
+
+
+def enabled() -> bool:
+    """On (the original behaviour): a real press, wheel or key on the game stops
+    the running task.  Off: the player may use the game while a task runs — 采样、
+    手动接管, or simply looking around mid-run.  Read from the file each time, so
+    the settings page reaches a run already going."""
+    return bool(_read().get(ENABLED_KEY, True))
+
+
+def set_enabled(on: bool) -> None:
+    saved = _read()
+    saved[ENABLED_KEY] = bool(on)
+    try:
+        SETTINGS_FILE.parent.mkdir(parents=True, exist_ok=True)
+        SETTINGS_FILE.write_text(json.dumps(saved), encoding="utf-8")
+    except OSError as exc:
+        logger.warning(f"takeover: setting not saved ({exc})")
 
 WM_KEYDOWN = 0x0100
 WM_SYSKEYDOWN = 0x0104
@@ -108,6 +140,7 @@ class TakeoverMonitor:
     def __init__(self, executor):
         self.executor = executor
         self._stopped_task = None
+        self._ignored_noted = False  # 开关关着时只记一次，别刷日志
         self._listeners = []
         self._hook_errors = set()
         self._swallow_up: set[int] = set()  # ups of downs kept off the game
@@ -257,6 +290,15 @@ class TakeoverMonitor:
             pass
 
     def _take_over(self, task, source: str) -> None:
+        if not enabled():
+            # 设置页关掉了「操作游戏时自动停止」：玩家的点击、滚轮、按键一律放过。
+            if not self._ignored_noted:
+                self._ignored_noted = True
+                logger.info(
+                    f"takeover: 玩家操作了游戏（{source}），"
+                    "「操作游戏时自动停止任务」已关闭，任务继续"
+                )
+            return
         if getattr(task, "paused", False):
             # Paused for the player to step in: no stop, a look after 继续.
             if not getattr(task, "player_stepped_in", False):
@@ -285,6 +327,7 @@ class TakeoverMonitor:
         # start, even of the task stopped last time, is watched again.
         if getattr(task, "running", False):
             self._stopped_task = None
+            self._ignored_noted = False
             self._hook_errors.clear()
 
     # -- lifecycle ---------------------------------------------------------------

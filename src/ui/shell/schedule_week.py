@@ -154,7 +154,7 @@ class _Disc(QWidget):
         self.avatar.set_account(account)
 
 
-ACCOUNT_MIME = "application/x-yes-bd2-account"
+ACCOUNT_MIME = "application/x-yes-etheria-account"
 
 
 def _start_drag(source: QWidget, event, mime_type: str, data: str, action) -> None:
@@ -820,7 +820,7 @@ def _batch_config():
 
 
 def _close_when() -> str:
-    from src.tasks.DailyBatchTask import CLOSE_GAME_WHEN_KEY, CLOSE_WHEN_CLEAN, CLOSE_WHEN_OPTIONS
+    from src.ui.shell.batch_modes import CLOSE_GAME_WHEN_KEY, CLOSE_WHEN_CLEAN, CLOSE_WHEN_OPTIONS
 
     config = _batch_config() or {}
     value = config.get(CLOSE_GAME_WHEN_KEY, CLOSE_WHEN_CLEAN)
@@ -829,7 +829,7 @@ def _close_when() -> str:
 
 def _store_close_when(value: str) -> None:
     """Written on 保存 only, so 取消 leaves 一键日常's choice as it was."""
-    from src.tasks.DailyBatchTask import CLOSE_GAME_WHEN_KEY
+    from src.ui.shell.batch_modes import CLOSE_GAME_WHEN_KEY
 
     config = _batch_config()
     if config is not None and value and config.get(CLOSE_GAME_WHEN_KEY) != value:
@@ -903,7 +903,7 @@ class ScheduleDialog(Floating):
         # 什么时候关 right here too (Leo 2026-11-06 「排程自動日常的時候能不能
         # 也設定失敗的時候也關」): the same setting as 一键日常's window and
         # 任务设定, shown while 做完关闭游戏 or 做完关机 is ticked.
-        from src.tasks.DailyBatchTask import CLOSE_WHEN_OPTIONS
+        from src.ui.shell.batch_modes import CLOSE_WHEN_OPTIONS
 
         self.close_when = OptionSwitch(*CLOSE_WHEN_OPTIONS, _close_when())
 

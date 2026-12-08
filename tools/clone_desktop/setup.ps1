@@ -68,7 +68,7 @@ function Write-State($state) {
     $state | ConvertTo-Json | Set-Content -LiteralPath $stateFile -Encoding UTF8
 }
 
-Add-Type -Namespace Bd2Auto -Name ChildSessions -MemberDefinition @'
+Add-Type -Namespace EtheriaAuto -Name ChildSessions -MemberDefinition @'
 [DllImport("wtsapi32.dll")]
 public static extern bool WTSEnableChildSessions(bool enable);
 [DllImport("wtsapi32.dll")]
@@ -79,7 +79,7 @@ public static extern bool WTSGetChildSessionId(out uint sessionId);
 
 function Test-ChildSessions {
     $on = $false
-    [void][Bd2Auto.ChildSessions]::WTSIsChildSessionsEnabled([ref]$on)
+    [void][EtheriaAuto.ChildSessions]::WTSIsChildSessionsEnabled([ref]$on)
     $on
 }
 
@@ -110,7 +110,7 @@ function Invoke-AdminPart {
     $state = Read-State
     if ($Undo) {
         $id = [uint32]0
-        if ([Bd2Auto.ChildSessions]::WTSGetChildSessionId([ref]$id) -and $id -ne 0 -and $id -ne [uint32]::MaxValue) {
+        if ([EtheriaAuto.ChildSessions]::WTSGetChildSessionId([ref]$id) -and $id -ne 0 -and $id -ne [uint32]::MaxValue) {
             Say "登出桌面分身（工作階段 $id），裡面的程式會關掉"
             Invoke-Native { logoff.exe $id } | Out-Null
             Start-Sleep -Seconds 3
@@ -118,7 +118,7 @@ function Invoke-AdminPart {
         if ($state.ContainsKey('childSessionsBefore') -and $state['childSessionsBefore']) {
             Say '安裝前桌面分身功能本來就開著，保持不動'
         } else {
-            [void][Bd2Auto.ChildSessions]::WTSEnableChildSessions($false)
+            [void][EtheriaAuto.ChildSessions]::WTSEnableChildSessions($false)
             Say ('關閉桌面分身功能：{0}' -f $(if (Test-ChildSessions) { '失敗，還是開著' } else { '已關閉' }))
         }
         if ($state.ContainsKey('denyBefore')) {
@@ -146,7 +146,7 @@ function Invoke-AdminPart {
         $state['childSessionsBefore'] = Test-ChildSessions
         Write-State $state
     }
-    [void][Bd2Auto.ChildSessions]::WTSEnableChildSessions($true)
+    [void][EtheriaAuto.ChildSessions]::WTSEnableChildSessions($true)
     if (-not (Test-ChildSessions)) { throw '開不了桌面分身功能（WTSEnableChildSessions 失敗）' }
     Say '桌面分身功能：已開啟'
     if (-not $AllowRdp) { return }

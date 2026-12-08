@@ -400,6 +400,35 @@ def resize_game_window(
         raise
 
 
+UNMINIMIZE_TIMEOUT_SECONDS = 1.0
+
+
+def _unminimize(backend: Win32WindowBackend, hwnd: int) -> bool:
+    """Bring a minimized window back, so its size and frame can be put back.
+
+    2026-12-07: a run ended, the player minimized the game, and the window
+    stayed at the run's size (no title bar, whole screen) for good, because
+    a minimized window has no client size to put back.  Restoring first is
+    enough; a window that cannot be restored is reported as before.
+    """
+    try:
+        backend.restore(hwnd)
+    except Exception as exc:
+        logger.warning(f"unminimize game window failed: {exc}")
+        return False
+    deadline = time.monotonic() + UNMINIMIZE_TIMEOUT_SECONDS
+    while True:
+        try:
+            if not backend.is_minimized(hwnd):
+                return True
+        except Exception as exc:
+            logger.warning(f"unminimize game window check failed: {exc}")
+            return False
+        if time.monotonic() >= deadline:
+            return False
+        time.sleep(RESIZE_POLL_INTERVAL_SECONDS)
+
+
 def restore_game_window(
     device_manager: object,
     result: WindowResizeResult,
@@ -419,7 +448,10 @@ def restore_game_window(
     if not backend.is_window(hwnd):
         return "游戏窗口已经关了"
     if backend.is_minimized(hwnd):
-        return "游戏窗口最小化了"
+        # A minimized window cannot be resized: bring it back first (2026-12-07,
+        # the run's window stayed on screen for good after the player minimized it).
+        if not _unminimize(backend, hwnd):
+            return "游戏窗口最小化了"
     if backend.get_client_size(hwnd) != (result.width, result.height):
         return "窗口大小之后又被改过"
     if not _restore_window(

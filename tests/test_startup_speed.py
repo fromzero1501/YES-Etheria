@@ -99,7 +99,7 @@ class LazyConfigCardTest(unittest.TestCase):
 
         card = ConfigCard(None, "任务", _config({}), "说明", None, {}, None, FluentIcon.INFO)
         self.assertFalse(card._expand_enabled)
-        self.assertIsNone(getattr(card, "_ok_bd2_pending_content", None))
+        self.assertIsNone(getattr(card, "_ok_etheria_pending_content", None))
 
 
 if __name__ == "__main__":

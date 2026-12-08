@@ -10,9 +10,9 @@ def _path(*parts):
     return os.path.abspath(os.path.join(os.sep, *parts))
 
 
-ROOT = _path("Users", "张三", "AppData", "Local", "yes-bd2")
-WORKING = os.path.join(ROOT, "data", "apps", "yes-bd2", "working")
-LINK = _path("ProgramData", "YES-BD2", "links", "abc")
+ROOT = _path("Users", "张三", "AppData", "Local", "yes-etheria")
+WORKING = os.path.join(ROOT, "data", "apps", "yes-etheria", "working")
+LINK = _path("ProgramData", "YES-Etheria", "links", "abc")
 ZIP = _path("Python312", "python312.zip")
 
 
@@ -48,8 +48,8 @@ class AsciiPathTest(unittest.TestCase):
             return argv, path, moved, asked, sys.executable
 
     def test_english_folder_is_left_alone(self):
-        script = _path("Games", "yes-bd2", "data", "apps", "yes-bd2", "working", "main.py")
-        argv, path, moved, asked, _exe = self._run(script, _path("Games", "yes-bd2", ".venv"))
+        script = _path("Games", "yes-etheria", "data", "apps", "yes-etheria", "working", "main.py")
+        argv, path, moved, asked, _exe = self._run(script, _path("Games", "yes-etheria", ".venv"))
         self.assertEqual(argv, [script])
         self.assertEqual(moved, [])
         self.assertEqual(asked, [])
@@ -58,7 +58,7 @@ class AsciiPathTest(unittest.TestCase):
         argv, path, moved, asked, exe = self._run(
             _under(WORKING, "main.py"), _under(ROOT, ".venv")
         )
-        linked = _under(LINK, "data", "apps", "yes-bd2", "working")
+        linked = _under(LINK, "data", "apps", "yes-etheria", "working")
         self.assertEqual(asked, [ROOT])
         self.assertEqual(argv, [_under(linked, "main.py")])
         self.assertEqual(path, [linked, _under(LINK, ".venv", "Lib", "site-packages"), ZIP])

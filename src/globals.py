@@ -7,7 +7,7 @@ logger = Logger.get_logger(__name__)
 class Globals(QObject):
     def __init__(self, exit_event):
         super().__init__()
-        # 历史上的线程池/周期任务机制已随 BaseBD2Task 死成员一并移除；
+        # 历史上的线程池/周期任务机制已随 BaseEtheriaTask 死成员一并移除；
         # 保留停机钩子登记，供后续需要统一清理的全局资源使用。
         exit_event.bind_stop(self)
 
@@ -25,7 +25,7 @@ class Globals(QObject):
 
         launch_path = seed_device_manager_launch_path(og.device_manager)
         if launch_path:
-            logger.info(f"seed BD2 Starter path {launch_path}")
+            logger.info(f"seed Etheria Starter path {launch_path}")
         # 新版侧边栏和页面；ok 自己的旧页面只是藏起来。
         install_shell(main_window)
 

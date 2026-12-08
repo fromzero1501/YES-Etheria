@@ -19,7 +19,7 @@ from src.compat.update_card_ui import (
 )
 
 UNSUPPORTED_MESSAGE = "Update checking is not supported by this PyAppify version."
-DOWNLOAD_URL = "https://github.com/fromzero1501/YES-BD2/releases/latest"
+DOWNLOAD_URL = "https://github.com/fromzero1501/YES-Etheria/releases/latest"
 
 
 def make_pyappify_module(pyappify_version=None, get_version_list=None):

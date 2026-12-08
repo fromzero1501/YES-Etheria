@@ -316,7 +316,11 @@ class Sidebar(QWidget):
         ("report", "今日报表", "list-checks"),
         # Leo 2026-10-09: 任务设定 (the 周常 are in it too).
         ("daily", "任务设定", "calendar-check"),
-        # 2026-12-07 yesEtheria: 跑商/跑图/推剧情/塔洛斯教材 都是 BD2 的业务页，
+        # 2026-12-07 yesEtheria: 移植自 ok-Etheria 的两页，数据全部来自
+        # configs/DungeonTask.json 与 logs/battle_history.jsonl，不改任务逻辑。
+        ("dungeon", "副本挑战", "swords"),
+        ("abyss", "超异象狂潮", "flame"),
+        # 2026-12-07 yesEtheria: 跑商/跑图/推剧情/塔洛斯教材 都是 Etheria 的业务页，
         # 不作为 Etheria 工具的一部分，侧栏不再列出；对应页面也不再构建
         # (install.py 同步去掉)，残留的跳转一律由 install.navigate() 静默跳过。
     )
@@ -592,15 +596,8 @@ class Sidebar(QWidget):
     _map_badge_account = ""
 
     def _refresh_map_now(self) -> None:
-        from src.utils import accounts
-
-        self._map_badge_account = accounts.current_id()
-        progress = data.map_progress()
-        if progress is None or not progress.cards:
-            self._map_badge = ("", "")
-            return
-        done, total = progress.cards_done, len(progress.cards)
-        self._map_badge = (f"{done}/{total}", "ok" if done == total else "")
+        # 跑图进度随 Etheria 旧业务搬出（2026-12-07），侧栏角标不再有来源。
+        self._map_badge = ("", "")
 
 
 class _StatusFooter(QFrame):
@@ -663,7 +660,7 @@ class _StatusFooter(QFrame):
         if window["connected"]:
             self.dot.set_state("done")
             self.headline.set_text("已连接游戏")
-            self.line1.set_text(window["title"] or "BrownDust II")
+            self.line1.set_text(window["title"] or "伊瑟")
             self.line2.set_text(window["size"])
             self.line2.setVisible(bool(window["size"]))
         else:

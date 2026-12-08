@@ -13,7 +13,7 @@ src.config.config
         ↓
 ok.OK：GUI、设备、截图、OCR、任务执行器
         ↓
-BD2Interaction + BD2Scene + BaseBD2Task
+EtheriaInteraction + EtheriaScene + BaseEtheriaTask
         ↓
 触发任务 / 一次性任务
         ↓
@@ -24,7 +24,7 @@ BD2Interaction + BD2Scene + BaseBD2Task
 2. `src/config.py` 注册窗口、截图方式、交互类、场景、任务和自定义页面。
 3. `ok-script` 连接游戏窗口并创建任务执行器。
 4. `AutoLoginTask` 等触发任务维护登录状态；可见的一次性任务执行具体业务流程。
-5. 所有正式游戏交互通过 `BaseBD2Task.operate_click()` 或鼠标滚轮/拖动完成。
+5. 所有正式游戏交互通过 `BaseEtheriaTask.operate_click()` 或鼠标滚轮/拖动完成。
 
 ## 分层与职责
 
@@ -39,17 +39,17 @@ BD2Interaction + BD2Scene + BaseBD2Task
 
 ### 2. 平台适配与共享运行时
 
-- `src/interaction/BD2Interaction.py`：BD2 的鼠标点击、滚轮、前台激活和光标恢复。
-- `src/scene/BD2Scene.py`：跨任务共享的登录/战斗场景状态。
+- `src/interaction/EtheriaInteraction.py`：Etheria 的鼠标点击、滚轮、前台激活和光标恢复。
+- `src/scene/EtheriaScene.py`：跨任务共享的登录/战斗场景状态。
 - `src/globals.py`：线程池和周期任务生命周期。
-- `src/tasks/BaseBD2Task.py`：任务共同基类，提供截图、OCR、操作封装、动作节流、
+- `src/tasks/BaseEtheriaTask.py`：任务共同基类，提供截图、OCR、操作封装、动作节流、
   探针输出和标准快速选卡入口。
 
 PC 客户端不能可靠接收自动化键盘输入，因此平台层和业务层都不得自行增加键盘发送、
 按键映射或热键方案。
 
 唯一例外（bd2-auto 分支，2026-09-26 用户确认）：关闭点击移动、改用 WASD 的玩家
-无法用鼠标把角色走到镜中之战舞台，因此 `BaseBD2Task.hold_key()` 仅提供 w/a/s/d
+无法用鼠标把角色走到镜中之战舞台，因此 `BaseEtheriaTask.hold_key()` 仅提供 w/a/s/d
 四个移动键，且只在 `PVPTask` 的「舞台移动方式 = 键盘WASD走到舞台」时使用；
 每一步都先把游戏窗口置前，并用画面闭环确认（舞台位置、战前画面）。
 `DoomBookTask`（末日之书）跟镜中之战用同一个「舞台移动方式」（Leo 2026-10-09）：
@@ -77,10 +77,10 @@ PC 客户端不能可靠接收自动化键盘输入，因此平台层和业务�
 
 - `src/tasks/trigger/AutoLoginTask.py`：持续触发的登录状态机。
 - `DailyTask`、`FreeGachaTask`、`PVPTask`、`SquareGoddessTask`：日常业务状态机。
-- `BD2ProbeTask`、`BD2InputTestTask`、`BD2DiagnosisTask`：诊断和适配工具。
+- `EtheriaProbeTask`、`EtheriaInputTestTask`、`EtheriaDiagnosisTask`：诊断和适配工具。
 
 任务类负责“先识别并确认状态，再执行鼠标动作”。底层图像算法应放入 `src/utils`，
-稳定的跨任务页面流应放入 `BaseBD2Task`；只属于单个玩法的状态转换保留在对应任务中。
+稳定的跨任务页面流应放入 `BaseEtheriaTask`；只属于单个玩法的状态转换保留在对应任务中。
 
 ### 5. 跑图/跑商领域模块
 
@@ -126,7 +126,7 @@ Task shell → Trader / Collector → Navigator → Vision → utils
 
 ## 状态、失败与可观测性
 
-- 跨任务的“已登录/战斗中”状态由 `BD2Scene` 保存。
+- 跨任务的“已登录/战斗中”状态由 `EtheriaScene` 保存。
 - 单个任务的阶段和诊断信息通过 `info_set()` 暴露给状态页与日志。
 - 跑图/跑商的持久进度由 `ProgressStore` 管理，并区分北京时间下的每日和每周周期。
 - 页面确认失败必须返回失败或记录失败阶段，不能继续盲点。
@@ -137,7 +137,7 @@ Task shell → Trader / Collector → Navigator → Vision → utils
 新增任务时按以下顺序选择落点：
 
 1. 纯坐标、图像或 OCR 算法放入 `src/utils`，先写单元测试。
-2. 多个任务共享且长期稳定的页面流放入 `BaseBD2Task`。
+2. 多个任务共享且长期稳定的页面流放入 `BaseEtheriaTask`。
 3. 单个玩法的状态机放入独立任务；超过一个明确领域时再拆子模块。
 4. 任务在 `src/config.py` 注册，用户可调参数放在任务的配置声明中。
 5. 一次性探针和样本先放 `.local-dev/`，确认成为正式能力后再迁入源码和测试。

@@ -1,6 +1,6 @@
 """BitBlt capture on plain GDI handles, safe to use from any thread.
 
-Why (YES-BD2 #77): ok-script's ``bitblt_utils`` builds its device contexts
+Why (YES-Etheria #77): ok-script's ``bitblt_utils`` builds its device contexts
 with ``win32ui.CreateDCFromHandle`` / ``CreateCompatibleDC``.  In pywin32
 both return MFC *temporary* ``CDC`` objects (``CDC::FromHandle``), which live
 in the handle map of the thread that made them and are freed when that thread
@@ -35,7 +35,7 @@ SRCCOPY = 0x00CC0020
 DIB_RGB_COLORS = 0
 BI_RGB = 0
 BGRA_CHANNEL_COUNT = 4
-_PATCH_MARKER = "_ok_bd2_plain_gdi_bitblt"
+_PATCH_MARKER = "_ok_etheria_plain_gdi_bitblt"
 
 
 class BITMAPINFOHEADER(ctypes.Structure):

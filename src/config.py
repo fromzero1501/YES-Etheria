@@ -22,7 +22,7 @@ from src.compat.startup_speed import install as install_startup_speed
 from src.compat.update_card_ui import install_update_card_ui
 from src.compat.windows_graphics import WGC_MIN_CAPTURE_SIZE, enable_windows_10_wgc
 from src.game_path import calculate_pc_exe_path
-from src.interaction.BD2Interaction import BD2Interaction
+from src.interaction.EtheriaInteraction import EtheriaInteraction
 from src.process_feature import process_feature
 from src.ui.quest_theme import apply_app_font
 from src.ui.quest_ui import install_quest_ui
@@ -54,7 +54,7 @@ install_hdr_aware_capture()
 install_ocr_memory_cap()
 enable_starter_launch_uri()
 enable_starter_launch_guard()
-# The start dialog no longer sits on 「加载中」 (YES-BD2 #56).
+# The start dialog no longer sits on 「加载中」 (YES-Etheria #56).
 install_start_watchdog()
 install_main_window_geometry_debounce()
 install_launcher_update_notice()
@@ -72,7 +72,7 @@ def validate_basic_option(key, value):
     if key == DX11_OPTION and bool(value):
         return (
             False,
-            "YES-BD2 通过 Neowiz Starter 启动游戏，暂不支持由程序强制传递 DX11 参数。",
+            "yesEtheria 暂不支持由程序强制传递 DX11 参数。",
         )
     return True, ""
 
@@ -120,11 +120,13 @@ config = {
             },
         },
     },
+    # 伊瑟（Unreal Engine 5）的窗口：进程 GameUE_cpp-Win64-Shipping.exe，
+    # 窗口类 UnrealWindow（2026-12-07 实测本机可见主窗口 pid 1932）。
+    # 环境变量可覆盖：OK_ETHERIA_GAME_EXE / OK_ETHERIA_HWND_CLASS。
     "windows": {
-        "exe": GAME_EXE,
-        "hwnd_class": HWND_CLASS,
-        "calculate_pc_exe_path": calculate_pc_exe_path,
-        "interaction": [BD2Interaction],
+        "exe": os.environ.get("OK_ETHERIA_GAME_EXE", "GameUE_cpp-Win64-Shipping.exe"),
+        "hwnd_class": os.environ.get("OK_ETHERIA_HWND_CLASS", "UnrealWindow"),
+        "interaction": [EtheriaInteraction],
         "capture_method": [
             "WGC",
             "BitBlt_RenderFull",
@@ -133,7 +135,8 @@ config = {
         "check_hdr": False,
         "force_no_hdr": False,
         "require_bg": True,
-        "start_exe": True,
+        # 伊瑟由玩家自己启动；不要去调 Etheria 的 Neowiz 启动器。
+        "start_exe": False,
     },
     "start_timeout": 180,  # the player sets it: src/utils/wait_settings.py
     "window_size": {
@@ -159,10 +162,10 @@ config = {
     },
     "links": {
         "default": {
-            "github": "https://github.com/fromzero1501/YES-BD2",
-            "share": "Download from https://github.com/fromzero1501/YES-BD2",
-            "faq": "https://github.com/fromzero1501/YES-BD2",
-            "download": "https://github.com/fromzero1501/YES-BD2/releases/latest",
+            "github": "https://github.com/fromzero1501/YES-Etheria",
+            "share": "Download from https://github.com/fromzero1501/YES-Etheria",
+            "faq": "https://github.com/fromzero1501/YES-Etheria",
+            "download": "https://github.com/fromzero1501/YES-Etheria/releases/latest",
         }
     },
     "about": """
@@ -177,8 +180,8 @@ config = {
         <p>本软件使用 Noto Sans TC / Noto Sans SC 字体（Google，SIL Open Font License 1.1）。
         许可协议随附于 assets/fonts/OFL.txt。</p>
     """,
-    "log_file": "logs/ok-bd2.log",
-    "error_log_file": "logs/ok-bd2_error.log",
+    "log_file": "logs/ok-etheria.log",
+    "error_log_file": "logs/ok-etheria_error.log",
     "screenshots_folder": "screenshots",
     "gui_title": "yesEtheria",
     "template_matching": {
@@ -198,45 +201,26 @@ config = {
         "Globals",
     ],
     "onetime_tasks": [
-        ["src.tasks.DailyBatchTask", "DailyBatchTask"],
-        ["src.tasks.DailyTask", "DailyTask"],
-        ["src.tasks.QuickHuntTask", "QuickHuntTask"],
-        ["src.tasks.TalosTask", "TalosTask"],
-        ["src.tasks.MainStoryTask", "MainStoryTask"],
-        ["src.tasks.SquareGoddessTask", "SquareGoddessTask"],
-        ["src.tasks.MapTradeTask", "MapTradeTask"],
-        ["src.tasks.BargainLoopTask", "BargainLoopTask"],
-        ["src.tasks.MapCollectionTask", "MapCollectionTask"],
-        ["src.tasks.MapCollectionTask", "MapRouteTestTask"],
-        ["src.tasks.FreeGachaTask", "FreeGachaTask"],
-        ["src.tasks.PVPTask", "PVPTask"],
-        ["src.tasks.EventBattleTask", "EventBattleTask"],
-        ["src.tasks.RedemptionTowerTask", "RedemptionTowerTask"],
-        ["src.tasks.RestaurantTask", "RestaurantStoneTask"],
-        ["src.tasks.GearTasks", "DailyRefineTask"],
-        ["src.tasks.JunkGearTask", "JunkGearTask"],
-        ["src.tasks.RewardClaimTasks", "MissionRewardTask"],
-        ["src.tasks.RewardClaimTasks", "PassRewardTask"],
-        ["src.tasks.RewardClaimTasks", "MailRewardTask"],
-        ["src.tasks.RewardClaimTasks", "VoteRewardTask"],
-        ["src.tasks.EventRewardTask", "EventRewardTask"],
-        ["src.tasks.CraftGearTask", "CraftGearTask"],
-        ["src.tasks.DoomBookTask", "DoomBookTask"],
-        ["src.tasks.AffinityTalkTask", "AffinityTalkTask"],
-        ["src.tasks.recovery", "ReturnHomeTask"],
-        ["src.tasks.recovery", "FieldBattleEscapeTestTask"],
-        ["src.tasks.BD2InputTestTask", "BD2MouseClickInputTestTask"],
-        ["src.tasks.BD2InputTestTask", "BD2MouseWheelInputTestTask"],
-        ["src.tasks.LauncherTask", "LauncherTask"],
         # 2026-12-07 yesEtheria: 伊瑟（Etheria）业务脚本，照 ok-Etheria 的脚本重写，
-        # 一律住 src/tasks/etheria/，与 BD2 的 30 条并列登记（BD2 那套暂不摘，先共存）。
+        # 一律住 src/tasks/etheria/；原 Etheria 的 30 条注册已随业务搬到 etheria-reference。
         ["src.tasks.etheria.MailTask", "MailTask"],
         ["src.tasks.etheria.ChakuTask", "ChakuTask"],
         ["src.tasks.etheria.PassTask", "PassTask"],
         ["src.tasks.etheria.JourneyTask", "JourneyTask"],
+        ["src.tasks.etheria.EncounterTask", "EncounterTask"],
+        ["src.tasks.etheria.PigTask", "PigTask"],
+        ["src.tasks.etheria.AssocTask", "AssocTask"],
+        ["src.tasks.etheria.GrimTask", "GrimTask"],
+        ["src.tasks.etheria.DungeonTask", "DungeonTask"],
+        ["src.tasks.etheria.AbyssTask", "AbyssTask"],
+        ["src.tasks.etheria.RaceCheerTask", "RaceCheerTask"],
+        ["src.tasks.etheria.ActivityMainTask", "ActivityMainTask"],
+        ["src.tasks.etheria.ArenaTask", "ArenaTask"],
+        # 伊瑟自己的「一键日常」：按勾选顺序跑上面那些脚本（不是 Etheria 的批任务）。
+        ["src.tasks.etheria.EtheriaDailyBatchTask", "EtheriaDailyBatchTask"],
+        ["src.tasks.etheria.SampleTask", "SampleTask"],
+        ["src.tasks.etheria.AutoLoginTask", "AutoLoginTask"],
     ],
-    "trigger_tasks": [
-        ["src.tasks.trigger.AutoLoginTask", "AutoLoginTask"],
-    ],
-    "scene": ["src.scene.BD2Scene", "BD2Scene"],
+    "trigger_tasks": [],
+    "scene": ["src.scene.EtheriaScene", "EtheriaScene"],
 }

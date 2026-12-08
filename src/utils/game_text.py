@@ -2,7 +2,7 @@
 
 Every keyword the tool looks for is the 简中 client's text.  Leo 2026-10-09
 asked for the 繁中 client to work too, so each OCR result passes through here
-before any task compares it (BaseBD2Task.fix_texts):
+before any task compares it (BaseEtheriaTask.fix_texts):
 
 1. Traditional characters become simplified ones (OpenCC t2s).  ok-script's
    own auto_simplify is not used (src/config.py).

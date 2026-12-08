@@ -18,8 +18,8 @@ from src.compat.launcher_shortcut import (
 class FakeShortcut:
     def __init__(self, target, icon="C:\\app\\icon.ico,0"):
         self.TargetPath = target
-        self.Arguments = '"C:\\app\\data\\apps\\yes-bd2\\.pyappify-shortcut.py"'
-        self.WorkingDirectory = "C:\\app\\data\\apps\\yes-bd2\\working"
+        self.Arguments = '"C:\\app\\data\\apps\\yes-etheria\\.pyappify-shortcut.py"'
+        self.WorkingDirectory = "C:\\app\\data\\apps\\yes-etheria\\working"
         self.IconLocation = icon
         self.saved = False
 
@@ -37,14 +37,14 @@ class FakeShell:
 
 class LauncherShortcutTest(unittest.TestCase):
     def test_paths_are_start_menu_and_desktop_with_the_app_name(self):
-        paths = shortcut_paths("yes-bd2", Path("S"), Path("D"))
-        self.assertEqual([Path("S/yes-bd2.lnk"), Path("D/yes-bd2.lnk")], paths)
+        paths = shortcut_paths("yes-etheria", Path("S"), Path("D"))
+        self.assertEqual([Path("S/yes-etheria.lnk"), Path("D/yes-etheria.lnk")], paths)
 
     def test_python_shortcut_is_pointed_at_the_launcher_keeping_its_icon(self):
         with tempfile.TemporaryDirectory() as folder:
-            link = Path(folder) / "yes-bd2.lnk"
+            link = Path(folder) / "yes-etheria.lnk"
             link.write_bytes(b"")
-            launcher = Path(folder) / "yes-bd2.exe"
+            launcher = Path(folder) / "yes-etheria.exe"
             shortcut = FakeShortcut(str(Path(folder) / "python" / "pythonw.exe"))
             self.assertTrue(retarget(link, launcher, FakeShell(shortcut)))
             self.assertTrue(shortcut.saved)
@@ -55,9 +55,9 @@ class LauncherShortcutTest(unittest.TestCase):
 
     def test_shortcut_already_on_the_launcher_is_left_alone(self):
         with tempfile.TemporaryDirectory() as folder:
-            link = Path(folder) / "yes-bd2.lnk"
+            link = Path(folder) / "yes-etheria.lnk"
             link.write_bytes(b"")
-            launcher = Path(folder) / "yes-bd2.exe"
+            launcher = Path(folder) / "yes-etheria.exe"
             shortcut = FakeShortcut(str(launcher))
             self.assertFalse(retarget(link, launcher, FakeShell(shortcut)))
             self.assertFalse(shortcut.saved)
@@ -66,13 +66,13 @@ class LauncherShortcutTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             shortcut = FakeShortcut("python")
             self.assertFalse(
-                retarget(Path(folder) / "yes-bd2.lnk", Path(folder) / "x.exe", FakeShell(shortcut))
+                retarget(Path(folder) / "yes-etheria.lnk", Path(folder) / "x.exe", FakeShell(shortcut))
             )
             self.assertFalse(shortcut.saved)
 
     def test_needs_retarget(self):
-        self.assertFalse(needs_retarget("", Path("C:/a/yes-bd2.exe")))
-        self.assertTrue(needs_retarget("C:/a/python/pythonw.exe", Path("C:/a/yes-bd2.exe")))
+        self.assertFalse(needs_retarget("", Path("C:/a/yes-etheria.exe")))
+        self.assertTrue(needs_retarget("C:/a/python/pythonw.exe", Path("C:/a/yes-etheria.exe")))
 
 
 class TargetShell:
@@ -86,7 +86,7 @@ class TargetShell:
 
 
 class DesktopDuplicateTest(unittest.TestCase):
-    """玩家 11-02：启动器每次开都在桌面再写一个「yes-bd2 启动器」，看到三个捷径。"""
+    """玩家 11-02：启动器每次开都在桌面再写一个「yes-etheria 启动器」，看到三个捷径。"""
 
     def make(self, folder, names):
         desktop = Path(folder)
@@ -96,87 +96,87 @@ class DesktopDuplicateTest(unittest.TestCase):
 
     def test_launcher_duplicates_in_every_language_are_removed(self):
         with tempfile.TemporaryDirectory() as folder:
-            launcher = Path(folder) / "app" / "yes-bd2.exe"
+            launcher = Path(folder) / "app" / "yes-etheria.exe"
             names = [
-                "yes-bd2.lnk",
-                "yes-bd2 启动器.lnk",
-                "yes-bd2 啟動器.lnk",
-                "yes-bd2 Launcher.lnk",
-                "yes-bd2 启动器 (2).lnk",
+                "yes-etheria.lnk",
+                "yes-etheria 启动器.lnk",
+                "yes-etheria 啟動器.lnk",
+                "yes-etheria Launcher.lnk",
+                "yes-etheria 启动器 (2).lnk",
             ]
             desktop = self.make(folder, names)
             shell = TargetShell({name: str(launcher) for name in names})
-            removed = remove_extra_launcher_shortcuts(desktop, launcher, "yes-bd2", shell)
+            removed = remove_extra_launcher_shortcuts(desktop, launcher, "yes-etheria", shell)
             self.assertEqual(4, len(removed))
-            self.assertEqual(["yes-bd2.lnk"], sorted(p.name for p in desktop.iterdir()))
+            self.assertEqual(["yes-etheria.lnk"], sorted(p.name for p in desktop.iterdir()))
 
     def test_kept_when_the_main_shortcut_is_missing(self):
         with tempfile.TemporaryDirectory() as folder:
-            launcher = Path(folder) / "yes-bd2.exe"
-            desktop = self.make(folder, ["yes-bd2 启动器.lnk"])
-            shell = TargetShell({"yes-bd2 启动器.lnk": str(launcher)})
+            launcher = Path(folder) / "yes-etheria.exe"
+            desktop = self.make(folder, ["yes-etheria 启动器.lnk"])
+            shell = TargetShell({"yes-etheria 启动器.lnk": str(launcher)})
             self.assertEqual(
-                [], remove_extra_launcher_shortcuts(desktop, launcher, "yes-bd2", shell)
+                [], remove_extra_launcher_shortcuts(desktop, launcher, "yes-etheria", shell)
             )
-            self.assertTrue((desktop / "yes-bd2 启动器.lnk").exists())
+            self.assertTrue((desktop / "yes-etheria 启动器.lnk").exists())
 
     def test_kept_while_the_main_shortcut_still_skips_the_launcher(self):
         with tempfile.TemporaryDirectory() as folder:
-            launcher = Path(folder) / "yes-bd2.exe"
-            desktop = self.make(folder, ["yes-bd2.lnk", "yes-bd2 启动器.lnk"])
+            launcher = Path(folder) / "yes-etheria.exe"
+            desktop = self.make(folder, ["yes-etheria.lnk", "yes-etheria 启动器.lnk"])
             shell = TargetShell(
-                {"yes-bd2.lnk": "C:/x/python/pythonw.exe", "yes-bd2 启动器.lnk": str(launcher)}
+                {"yes-etheria.lnk": "C:/x/python/pythonw.exe", "yes-etheria 启动器.lnk": str(launcher)}
             )
             self.assertEqual(
-                [], remove_extra_launcher_shortcuts(desktop, launcher, "yes-bd2", shell)
+                [], remove_extra_launcher_shortcuts(desktop, launcher, "yes-etheria", shell)
             )
 
     def test_other_shortcuts_and_other_installs_are_left_alone(self):
         with tempfile.TemporaryDirectory() as folder:
-            launcher = Path(folder) / "yes-bd2.exe"
+            launcher = Path(folder) / "yes-etheria.exe"
             names = [
-                "yes-bd2.lnk",
-                "yes-bd2 启动器.lnk",
+                "yes-etheria.lnk",
+                "yes-etheria 启动器.lnk",
                 "BrownDust II.lnk",
-                "我的 yes-bd2 启动器.lnk",
+                "我的 yes-etheria 启动器.lnk",
             ]
             desktop = self.make(folder, names)
             shell = TargetShell(
                 {
-                    "yes-bd2.lnk": str(launcher),
-                    "yes-bd2 启动器.lnk": "D:/other/yes-bd2.exe",
+                    "yes-etheria.lnk": str(launcher),
+                    "yes-etheria 启动器.lnk": "D:/other/yes-etheria.exe",
                     "BrownDust II.lnk": str(launcher),
-                    "我的 yes-bd2 启动器.lnk": str(launcher),
+                    "我的 yes-etheria 启动器.lnk": str(launcher),
                 }
             )
             self.assertEqual(
-                [], remove_extra_launcher_shortcuts(desktop, launcher, "yes-bd2", shell)
+                [], remove_extra_launcher_shortcuts(desktop, launcher, "yes-etheria", shell)
             )
             self.assertEqual(4, len(list(desktop.iterdir())))
 
     def test_launcher_names(self):
-        self.assertTrue(is_launcher_shortcut_name("yes-bd2 启动器.lnk", "yes-bd2"))
-        self.assertTrue(is_launcher_shortcut_name("Lanzador de yes-bd2.lnk", "yes-bd2"))
-        self.assertTrue(is_launcher_shortcut_name("YES-BD2 Launcher (3).LNK", "yes-bd2"))
-        self.assertFalse(is_launcher_shortcut_name("yes-bd2.lnk", "yes-bd2"))
-        self.assertFalse(is_launcher_shortcut_name("yes-bd2 启动器.url", "yes-bd2"))
+        self.assertTrue(is_launcher_shortcut_name("yes-etheria 启动器.lnk", "yes-etheria"))
+        self.assertTrue(is_launcher_shortcut_name("Lanzador de yes-etheria.lnk", "yes-etheria"))
+        self.assertTrue(is_launcher_shortcut_name("YES-Etheria Launcher (3).LNK", "yes-etheria"))
+        self.assertFalse(is_launcher_shortcut_name("yes-etheria.lnk", "yes-etheria"))
+        self.assertFalse(is_launcher_shortcut_name("yes-etheria 启动器.url", "yes-etheria"))
 
 
 class ShortNameTest(unittest.TestCase):
     """A shortcut keeps the long name; the launcher can come as an 8.3 one
-    (YES-BD2 Build v0.2.28: the RUNNER~1 temp folder)."""
+    (YES-Etheria Build v0.2.28: the RUNNER~1 temp folder)."""
 
     def test_short_and_long_names_of_one_launcher_are_the_same(self):
         folder = tempfile.gettempdir()
-        short = str(Path(folder) / "RUNNER~1" / "yes-bd2.exe")
-        long_ = str(Path(folder) / "runneradmin" / "yes-bd2.exe")
+        short = str(Path(folder) / "RUNNER~1" / "yes-etheria.exe")
+        long_ = str(Path(folder) / "runneradmin" / "yes-etheria.exe")
         with mock.patch(
             "src.compat.launcher_shortcut.long_path",
             side_effect=lambda path: path.replace("RUNNER~1", "runneradmin"),
         ):
             self.assertTrue(same_path(long_, Path(short)))
             self.assertTrue(same_path(short, Path(long_)))
-            self.assertFalse(same_path(str(Path(folder) / "other" / "yes-bd2.exe"), Path(short)))
+            self.assertFalse(same_path(str(Path(folder) / "other" / "yes-etheria.exe"), Path(short)))
 
     def test_long_path_leaves_names_alone_off_windows(self):
         if sys.platform == "win32":
@@ -195,18 +195,18 @@ class RealShortcutFileTest(unittest.TestCase):
         shell = win32com.client.Dispatch("WScript.Shell")
         with tempfile.TemporaryDirectory() as folder:
             desktop = Path(folder)
-            launcher = Path(folder) / "yes-bd2.exe"
+            launcher = Path(folder) / "yes-etheria.exe"
             launcher.write_bytes(b"")
-            names = ["yes-bd2.lnk", "yes-bd2 启动器.lnk", "yes-bd2 啟動器 (2).lnk", "yes-bd2 Launcher.lnk"]
+            names = ["yes-etheria.lnk", "yes-etheria 启动器.lnk", "yes-etheria 啟動器 (2).lnk", "yes-etheria Launcher.lnk"]
             for name in names:
                 saved = desktop / "ascii.lnk"
                 shortcut = shell.CreateShortcut(str(saved))  # ASCII name: WScript can save it
                 shortcut.TargetPath = str(launcher)
                 shortcut.Save()
                 saved.rename(desktop / name)
-            removed = remove_extra_launcher_shortcuts(desktop, launcher, "yes-bd2", shell)
+            removed = remove_extra_launcher_shortcuts(desktop, launcher, "yes-etheria", shell)
             self.assertEqual(sorted(names[1:]), sorted(p.name for p in removed))
-            self.assertTrue((desktop / "yes-bd2.lnk").is_file())
+            self.assertTrue((desktop / "yes-etheria.lnk").is_file())
 
 
 if __name__ == "__main__":

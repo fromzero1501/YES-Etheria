@@ -504,7 +504,7 @@ class StoryPage(Page):
             status = str(remote.info.get("状态") or "")
         elif on:
             try:
-                from src.tasks.BaseBD2Task import task_info_snapshot
+                from src.tasks.BaseEtheriaTask import task_info_snapshot
 
                 status = str(task_info_snapshot(task).get("状态") or "")
             except Exception:

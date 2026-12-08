@@ -140,7 +140,7 @@ def bring_game_to_front() -> bool:
         import win32con
         import win32gui
 
-        from src.tasks.BaseBD2Task import _set_foreground_attached
+        from src.tasks.BaseEtheriaTask import _set_foreground_attached
         from src.ui.shell.clone_flow import _game_window
 
         hwnd = _game_window()

@@ -32,7 +32,7 @@
 
 - 目标：删除 `Collector` / `ProgressStore` / `Navigator` / `Trader` 中长期保留的
   `durable_actions` 与 `formal` 双轨、旧参数回退、测试替身接缝，让正式路径成为唯一路径。
-- 范围：`src/tasks/map_trade/` 下四个核心模块、`BD2MapCollectionProbeTask` 与对应测试。
+- 范围：`src/tasks/map_trade/` 下四个核心模块、`EtheriaMapCollectionProbeTask` 与对应测试。
 - 提交：`6dc8b58 refactor(map-trade): 摘除测试兼容层并统一正式接口`（7 文件，+330/−339）。
 
 ### 1.2 主要内容
@@ -51,7 +51,7 @@
     `locate_story_card_for_probe`、`_area_map_teleports`、
     `open_teleport_map_from_sandbox(map_open_point)` 参数与 `del map_open_point`。
   - 删除 `vision.template_hsv_color_ratios` 的 `getattr` 测试替身回退。
-  - `BD2MapCollectionProbeTask` 改用 `locate_probe_story_card` 返回值语义（None = 未找到）。
+  - `EtheriaMapCollectionProbeTask` 改用 `locate_probe_story_card` 返回值语义（None = 未找到）。
 - `Trader`：
   - 删除 `_confirm_sale` / `_locate_sale_item` / `_wait_sale_item_point` 兼容包装，
     统一走 `_locate_sale_items` / `_wait_sale_item_candidates` 多候选接口。
@@ -98,8 +98,8 @@
 - 新增 `src/utils/vision_models.py`：TemplateSpec / MatchResult / EMPTY_MATCH。
 - 新增 `src/utils/task_vision.py`：load_template / match_template / passes_match /
   brightness_ratio / resolve_match_threshold。
-- `green_mask_from_template` 从 `BaseBD2Task` 下沉到 `src/utils/image_utils.py`；
-  `BaseBD2Task` 反向再导入，依赖方向单向正确（utils 不导入 src.tasks）。
+- `green_mask_from_template` 从 `BaseEtheriaTask` 下沉到 `src/utils/image_utils.py`；
+  `BaseEtheriaTask` 反向再导入，依赖方向单向正确（utils 不导入 src.tasks）。
 - `map_trade/vision.py`：`Vision.match / passes / _load` 委托共享引擎，
   保留 1280×720 ROI 参考、`threshold_for` 钳制与测试 loader 接缝。
 - 五个任务删除各自 TemplateSpec / MatchResult 定义与 `_match` / `_load_template` /
@@ -236,10 +236,10 @@
 ### 4.1 大纲
 
 - 目标：把 MapTradeTask / PVPTask / SquareGoddessTask 三处重复的拖拽/滚轮实现
-  收敛为 `BaseBD2Task` 公开方法；把 1280×720、1920×1080、2560×1440 三套参考分辨率
+  收敛为 `BaseEtheriaTask` 公开方法；把 1280×720、1920×1080、2560×1440 三套参考分辨率
   统一为显式 `ReferenceCalibration`；技能槽坐标以 `action_icons.py` 为唯一事实来源；
   把基类中的 PVP 特殊页逻辑下沉到 `PVPTask`。
-- 范围：`BaseBD2Task`、`PVPTask`、`SquareGoddessTask`、`MapTradeTask`、
+- 范围：`BaseEtheriaTask`、`PVPTask`、`SquareGoddessTask`、`MapTradeTask`、
   `map_trade/` 各模块、7 个任务模块与对应测试。
 - 状态：本地未提交，待独立审阅与用户指示。
 
@@ -249,7 +249,7 @@
   - `ReferenceCalibration`（width / height / size）与 `HD_720` / `FHD_1080` /
     `QHD_1440` 三个显式校准对象。
   - PVP / Square 的 `REFERENCE_WIDTH/HEIGHT`、`ENTRY_*`，
-    Daily / FreeGacha / QuickSuppression / BargainLevel / BD2InputTest /
+    Daily / FreeGacha / QuickSuppression / BargainLevel / EtheriaInputTest /
     AutoLogin 的 1920×1080 参考常量全部改为从校准对象派生。
 - `map_trade` 参考分辨率：
   - `models.py` 删除 `MF_REFERENCE_WIDTH/HEIGHT`，新增 `MAP_TRADE_REFERENCE = HD_720`。
@@ -264,13 +264,13 @@
     `(1748,1010)→(1749,1011)`、传送 `(1793,789)→(1795,788)`，均收敛到
     `action_icons` 中经实机标定的既有值。
 - 输入统一：
-  - `BaseBD2Task` 新增公开 `drag_client()` / `scroll_client()`（自 MapTradeTask
+  - `BaseEtheriaTask` 新增公开 `drag_client()` / `scroll_client()`（自 MapTradeTask
     逐字收敛）。
   - 删除 MapTradeTask / PVPTask / SquareGoddessTask 各自的 `_drag_client`、
     `_scroll_client`，以及 PVPTask 未使用的 `_post_drag_client`。
   - `navigator_story.py` / `trader_cartridge.py` / `vision.py` 改用公开方法。
 - PVP 特殊页逻辑下沉：
-  - `BaseBD2Task` 删除最近卡带 PVP 模板匹配、赛季奖励/晋级/段位下滑 OCR、
+  - `BaseEtheriaTask` 删除最近卡带 PVP 模板匹配、赛季奖励/晋级/段位下滑 OCR、
     周一判定与相关常量；`_recent_cartridge_is_pvp` 改为默认返回 False 的钩子。
   - `PVPTask` 接收上述全部逻辑与常量，并在 `__init__` 初始化模板缓存字段；
     `open_cartridge_quick_switcher` 只在该钩子返回 True 时调用特殊页处理。
@@ -369,7 +369,7 @@
     `QuickHuntConfigMixin`（默认配置/描述/type 配置/安装）与
     `QuickHuntFeatureMixin`（全部快速狩猎方法）。
   - `DailyTask` 裁掉快速狩猎与共享视觉实现，仅保留公会/小屋/收菜日常行为；
-    `QuickHuntTask` 不再继承 `DailyTask`，改为组合三个 mixin + `BaseBD2Task`。
+    `QuickHuntTask` 不再继承 `DailyTask`，改为组合三个 mixin + `BaseEtheriaTask`。
   - 关键修复：type 配置回调含 `self._queue_quick_hunt_test` lambda，不能做类
     属性，因此 `quick_hunt_config_type` 改为实例方法 `_quick_hunt_type_config()`。
 
@@ -421,7 +421,7 @@
 - 目标：降低超大测试文件的维护成本，把探针/诊断能力与正式任务注册隔离，
   消除源码包版本漂移，并把本地大目录、worktree、旧分支整理为可确认的清理清单。
 - 范围：`tests/test_map_trade.py` 及拆分测试、`src/config.py`、
-  `src/tasks/debug_registry.py`、`main_debug.py`、`src/ui/BD2StatusTab.py`、
+  `src/tasks/debug_registry.py`、`main_debug.py`、`src/ui/EtheriaStatusTab.py`、
   版本一致性测试、README/发布文档与 AGENTS.md 计划区。
 - 边界：本阶段只盘点本地清理项，不删除目录、worktree 或分支；提交和推送仅在
   用户本次明确授权后执行，仍不备份、不打标签、不发布。
@@ -437,11 +437,11 @@
   - 原 279 个测试名零缺失/零新增/零重复，测试函数体及核心 helper 的 AST 与基线
     等价；后续 Meta-Review 新增 3 项 ROI 回归，当前 map-trade 共 282 项。
 - 调试任务隔离：
-  - BD2ProbeTask、BD2MapCollectionProbeTask、BD2OneTimeTask、BD2DiagnosisTask
+  - EtheriaProbeTask、EtheriaMapCollectionProbeTask、EtheriaOneTimeTask、EtheriaDiagnosisTask
     从正式 `config["onetime_tasks"]` 移除。
   - 新增 `src/tasks/debug_registry.py`，由 `main_debug.py` 幂等安装四个调试任务；
     正式 `main.py` 不加载该注册表。
-  - BD2StatusTab 的“运行基础检查”优先复用调试实例；正式入口没有注册实例时，
+  - EtheriaStatusTab 的“运行基础检查”优先复用调试实例；正式入口没有注册实例时，
     按框架生命周期创建、`after_init`、`post_init`，app/executor 未就绪则明确失败。
 - 版本来源统一：
   - `pyproject.toml` 的 `0.1.1` 是源码包版本唯一来源；不借重构发布新版本。
@@ -519,12 +519,12 @@ git diff --check
   再迁移补丁路径。
 - `_use_action` 的阶段方法分别对应可独立验证的状态分支；新增分支时保持入口编排
   线性可读，不要回到单函数大状态机。
-- 拖拽/滚轮只允许调用 `BaseBD2Task.drag_client/scroll_client`；新增任务不得复制
+- 拖拽/滚轮只允许调用 `BaseEtheriaTask.drag_client/scroll_client`；新增任务不得复制
   私有输入实现。
 - 参考分辨率一律使用 `src/utils/calibration.py` 的校准对象派生；技能槽/技能组中心
   只允许以 `action_icons.py` 为唯一事实来源。
 - “点击最近卡带”前的 PVP 封面门禁，以及命中后对赛季奖励/晋级/段位下滑页的处理，
-  只属于 `BaseBD2Task.open_cartridge_quick_switcher` 这一显式转场边界；不得加入通用
+  只属于 `BaseEtheriaTask.open_cartridge_quick_switcher` 这一显式转场边界；不得加入通用
   地图分类器。PVP 卡带内的箱庭确认与后续入场状态机仍只属于 `PVPTask`。
 - 额度超限是 `mark_target` 的正常 False 结果（并持久化 `depleted_today`），
   不是异常；`Collector.run` 对外只返回 `CollectionResult`，不向编排层抛

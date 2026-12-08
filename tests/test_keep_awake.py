@@ -79,9 +79,9 @@ class TopLevelRunReleaseTest(unittest.TestCase):
     which a Stop used to leave on; a child of 一键日常 leaves it to the batch."""
 
     def _task(self, result, top):
-        from src.tasks.BaseBD2Task import BaseBD2Task
+        from src.tasks.BaseEtheriaTask import BaseEtheriaTask
 
-        class Task(BaseBD2Task):
+        class Task(BaseEtheriaTask):
             def __init__(self):
                 self._action_interval_lock = None
                 self._executor = SimpleNamespace(

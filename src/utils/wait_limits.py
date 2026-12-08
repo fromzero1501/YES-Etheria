@@ -164,7 +164,7 @@ WALK_PAN_MIN_DIFF = 8.0
 
 class MotionWatch:
     """Whether the scene keeps moving look after look: a walk pans the whole
-    field even when its 「自动移动中」 banner goes unread (YES-BD2 #62, 4K at
+    field even when its 「自动移动中」 banner goes unread (YES-Etheria #62, 4K at
     150% with a 1080p window: the walk to the goddess was under way, the
     banner never read, so the tool called it 没开始走 and pressed elsewhere)."""
 
@@ -205,7 +205,7 @@ def is_loading_dark(frame) -> bool:
 
 
 # Reads a frame and says what marks it as a loading screen ("94%", "加载"),
-# "" when nothing does.  The running task sets it (BaseBD2Task.capture_frame)
+# "" when nothing does.  The running task sets it (BaseEtheriaTask.capture_frame)
 # so every wait asks it before giving up, without an OCR on every look.
 _loading_reader = None
 

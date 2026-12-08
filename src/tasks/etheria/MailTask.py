@@ -18,7 +18,14 @@
   - 「全部领取」领完仍亮红色、不变灰，也不能用「页面里还有没有『全部领取』」判断
     ——奖励弹窗是半透明遮罩，底下这行字照样读得到。唯一有效信号是「点完有没有
     弹『获得物品』」。一次没弹不算没得领，连续两次才收工；MAX_CLAIM 只是卡死出口。
-  - 节奏：采样 6 次点击相邻间隔 P25 = 1.663 s，动作前留 1.2 s（基类另加 0.4 s）。
+  - 节奏：采样 6 次点击相邻间隔 P25 = 1.663 s，动作前留 1.2 s；点击后的
+    after_sleep 只留 0.15 s 的鼠标落点余量，后续一律交给判据轮询（越快发现
+    判据成立就越快进下一步，判据本身一个都不变）。
+  - 开 crop_reads：判据只裁底部按钮条（MAIL_BOTTOM_AREA，占全幅 4.8%）再 OCR。
+    2026-12-08 用原尺寸 1513×851 帧量过，「删除已读」完整框 (0.085, 0.886)-(0.141, 0.926)、
+    「全部领取」(0.241, 0.888)-(0.301, 0.926)，窄区把两个框整颗都包住，全帧与裁剪
+    读出的词完全一致。注意别拿 problem_report 里 480×270 的分块缩略图当整页帧量，
+    那种图 OCR 本身就会读错（「删除已读」被读成「删踪已读」）。
 """
 
 from __future__ import annotations
@@ -27,7 +34,7 @@ import numpy as np
 
 from ok import CannotFindException
 
-from src.tasks.BD2OneTimeTask import BD2OneTimeTask
+from src.tasks.EtheriaOneTimeTask import EtheriaOneTimeTask
 from src.tasks.etheria.common import MENU_BTN, MENU_CLOSE_POINT, EtheriaTaskMixin
 
 TASK_NAME = "领取邮件"
@@ -58,6 +65,8 @@ MAIL_TEXT = "邮件"
 MENU_ONLY_HINTS = ("成就", "图鉴", "通行证")
 # 邮件页独有文案
 MAIL_PAGE_HINTS = ("全部领取", "删除已读")
+# 底部按钮条的完整框并集（两个按钮框 x 0.085-0.301、y 0.886-0.926）再加余量
+MAIL_BOTTOM_AREA = (0.03, 0.84, 0.40, 0.97)
 CLAIM_ANCHOR = "全部领取"
 POPUP_TIP = "点击空白处继续"
 POPUP_HINTS = ("获得物品", POPUP_TIP)
@@ -80,10 +89,12 @@ POPUP_GONE_WAIT = 3.0
 MAX_CLAIM = 6
 
 
-class MailTask(EtheriaTaskMixin, BD2OneTimeTask):
+class MailTask(EtheriaTaskMixin, EtheriaOneTimeTask):
     takeover = True
     failure_retry = 1
     frozen_retry = True
+    # 带 area 的判据先裁小图再 OCR（整帧 OCR 是这条链路上最大的单项耗时）
+    crop_reads = True
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -150,13 +161,13 @@ class MailTask(EtheriaTaskMixin, BD2OneTimeTask):
         if self.menu_visible():
             return True
         self.pause_beat()
-        self.click_rel(*MENU_BTN, after_sleep=0.4, name="右上菜单")
+        self.click_rel(*MENU_BTN, after_sleep=0.15, name="右上菜单")
         if self.wait_found(self.menu_visible, time_out=MENU_WAIT):
             return True
         # 上一轮可能本来开着、被这一下关掉了：再点一次
         self.log_info("菜单没展开，再点一次右上菜单按钮")
         self.pause_beat()
-        self.click_rel(*MENU_BTN, after_sleep=0.4, name="右上菜单(重试)")
+        self.click_rel(*MENU_BTN, after_sleep=0.15, name="右上菜单(重试)")
         if self.wait_found(self.menu_visible, time_out=MENU_WAIT):
             return True
         self.dump_texts("菜单没展开，当前屏幕文本")
@@ -188,15 +199,16 @@ class MailTask(EtheriaTaskMixin, BD2OneTimeTask):
     # ---------------- 邮件页 ----------------
 
     def mail_page_open(self) -> bool:
-        return self.has_any(MAIL_PAGE_HINTS)
+        return self.has_any(MAIL_PAGE_HINTS, area=MAIL_BOTTOM_AREA)
 
     def enter_mail(self) -> bool:
         if self.mail_page_open():
             return True
         self.pause_beat()
-        if not self.click_text(MAIL_TEXT, area=MENU_AREA, after_sleep=0.4, name="邮件"):
+        if not self.click_text(MAIL_TEXT, area=MENU_AREA, after_sleep=0.15,
+                               name="邮件", beat=False):
             self.log_info("菜单里没读到「邮件」，用兜底坐标")
-            self.click_rel(*MAIL_CELL_POINT, after_sleep=0.4, name="邮件(坐标)")
+            self.click_rel(*MAIL_CELL_POINT, after_sleep=0.15, name="邮件(坐标)")
         if self.wait_found(self.mail_page_open, time_out=PAGE_WAIT):
             return True
         self.dump_texts("没进邮件页，当前屏幕文本")
@@ -231,8 +243,9 @@ class MailTask(EtheriaTaskMixin, BD2OneTimeTask):
         return claimed
 
     def click_claim(self) -> None:
-        if not self.click_text(CLAIM_ANCHOR, area=CLAIM_AREA, after_sleep=0.4, name="全部领取"):
-            self.click_rel(*CLAIM_BTN_POINT, after_sleep=0.4, name="全部领取(坐标)")
+        if not self.click_text(CLAIM_ANCHOR, area=CLAIM_AREA, after_sleep=0.15,
+                               name="全部领取", beat=False):
+            self.click_rel(*CLAIM_BTN_POINT, after_sleep=0.15, name="全部领取(坐标)")
 
     def popup_open(self) -> bool:
         return self.has_any(POPUP_HINTS)
@@ -240,12 +253,13 @@ class MailTask(EtheriaTaskMixin, BD2OneTimeTask):
     def dismiss_popup(self) -> bool:
         box = self.find_text(POPUP_TIP, area=POPUP_TIP_AREA)
         if box is not None:
-            press = lambda: self.click(box, after_sleep=0.4, name="关奖励弹窗")
+            press = lambda: self.click(box, after_sleep=0.15, name="关奖励弹窗")
         else:
-            press = lambda: self.click(*POPUP_DISMISS_POINT, after_sleep=0.4, name="关奖励弹窗(兜底)")
+            press = lambda: self.click(*POPUP_DISMISS_POINT, after_sleep=0.15,
+                                       name="关奖励弹窗(兜底)")
         outcome = self.press_and_confirm(
             "关奖励弹窗", press, lambda: not self.popup_open(),
-            time_out=POPUP_GONE_WAIT, retries=1, poll=0.25,
+            timeout=POPUP_GONE_WAIT, retries=1, poll=0.25,
             still_before=lambda: self.popup_open(),
         )
         return bool(getattr(outcome, "confirmed", False))

@@ -23,10 +23,10 @@ NEW_EXE = b"new launcher"
 OLD_EXE = b"old launcher"
 
 
-def zipped(exe_name: str = "yes-bd2.exe", data: bytes = NEW_EXE) -> bytes:
+def zipped(exe_name: str = "yes-etheria.exe", data: bytes = NEW_EXE) -> bytes:
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w") as archive:
-        archive.writestr(f"yes-bd2/{exe_name}", data)
+        archive.writestr(f"yes-etheria/{exe_name}", data)
     return buffer.getvalue()
 
 
@@ -45,7 +45,7 @@ class LauncherVersionTest(unittest.TestCase):
         # Never "latest": the update repository is filled before a release's
         # assets go up.  Never the upstream zip (points installs at ok-bd2).
         self.assertEqual(
-            "https://github.com/fromzero1501/YES-BD2/releases/download/v0.2.1/yes-bd2-win32.zip",
+            "https://github.com/fromzero1501/YES-Etheria/releases/download/v0.2.1/yes-bd2-win32.zip",
             launcher_zip_url(),
         )
         self.assertRegex(LAUNCHER_SHA256, r"^[0-9a-f]{64}$")
@@ -67,7 +67,7 @@ class SwapTest(unittest.TestCase):
     def setUp(self):
         self.folder = tempfile.TemporaryDirectory()
         self.addCleanup(self.folder.cleanup)
-        self.exe = os.path.join(self.folder.name, "yes-bd2.exe")
+        self.exe = os.path.join(self.folder.name, "yes-etheria.exe")
         Path(self.exe).write_bytes(OLD_EXE)
         self.log = os.path.join(self.folder.name, "swap.log")
         self.good_sha = hashlib.sha256(NEW_EXE).hexdigest()
@@ -78,13 +78,13 @@ class SwapTest(unittest.TestCase):
     def test_swaps_in_the_checked_launcher(self):
         self.assertTrue(swap(self.exe, "url", self.good_sha, self.log, fetch=lambda _: zipped()))
         self.assertEqual(NEW_EXE, Path(self.exe).read_bytes())
-        self.assertEqual(["swap.log", "yes-bd2.exe"], self.files())
+        self.assertEqual(["swap.log", "yes-etheria.exe"], self.files())
         self.assertIn("success", Path(self.log).read_text(encoding="utf-8"))
 
     def test_wrong_checksum_keeps_the_old_launcher(self):
         self.assertFalse(swap(self.exe, "url", "0" * 64, self.log, fetch=lambda _: zipped()))
         self.assertEqual(OLD_EXE, Path(self.exe).read_bytes())
-        self.assertEqual(["swap.log", "yes-bd2.exe"], self.files())
+        self.assertEqual(["swap.log", "yes-etheria.exe"], self.files())
 
     def test_failed_download_keeps_the_old_launcher(self):
         def offline(_):
@@ -115,7 +115,7 @@ class SwapTest(unittest.TestCase):
         finally:
             launcher_swap.os.replace = real_replace
         self.assertEqual(OLD_EXE, Path(self.exe).read_bytes())
-        self.assertEqual(["swap.log", "yes-bd2.exe"], self.files())
+        self.assertEqual(["swap.log", "yes-etheria.exe"], self.files())
 
     def test_second_swap_waits_for_the_first(self):
         Path(self.exe + ".updating").touch()
@@ -151,7 +151,7 @@ class SwapTest(unittest.TestCase):
         self.assertEqual(b"zip", launcher_swap.download(url, opener=opener, sleep=lambda _: None))
         self.assertEqual(relay, opener.call_args.args[0])
         self.assertEqual(
-            launcher_swap.UPDATE_RELAY + "/fromzero1501/YES-BD2/releases/download/v0.2.1/yes-bd2-win32.zip",
+            launcher_swap.UPDATE_RELAY + "/fromzero1501/YES-Etheria/releases/download/v0.2.1/yes-bd2-win32.zip",
             relay,
         )
 
@@ -166,17 +166,17 @@ class SwapTest(unittest.TestCase):
         )
 
     def test_leftover_old_launchers_are_cleaned(self):
-        for name in ("yes-bd2.exe.old", "yes-bd2.exe.old1700000000", "yes-bd2.exe.new"):
+        for name in ("yes-etheria.exe.old", "yes-etheria.exe.old1700000000", "yes-etheria.exe.new"):
             Path(self.folder.name, name).touch()
         clean_leftovers(self.exe)
-        self.assertEqual(["yes-bd2.exe"], self.files())
+        self.assertEqual(["yes-etheria.exe"], self.files())
 
 
 class StartSwapTest(unittest.TestCase):
     def install(self, root: str) -> str:
-        working = Path(root, "data", "apps", "yes-bd2", "working")
+        working = Path(root, "data", "apps", "yes-etheria", "working")
         working.mkdir(parents=True)
-        Path(root, "yes-bd2.exe").write_bytes(OLD_EXE)
+        Path(root, "yes-etheria.exe").write_bytes(OLD_EXE)
         return str(working)
 
     def test_old_launcher_starts_a_detached_swap(self):
@@ -191,7 +191,7 @@ class StartSwapTest(unittest.TestCase):
         self.assertEqual("-I", command[1])
         self.assertTrue(command[2].endswith("launcher_swap.py"))
         self.assertEqual(
-            [str(Path(root, "yes-bd2.exe")), launcher_zip_url(), LAUNCHER_SHA256],
+            [str(Path(root, "yes-etheria.exe")), launcher_zip_url(), LAUNCHER_SHA256],
             command[3:6],
         )
         self.assertTrue(command[6].endswith(os.path.join("logs", "launcher-update.log")))

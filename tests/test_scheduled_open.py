@@ -142,7 +142,7 @@ class _AccountHarness(_Harness):
 
 
 class SlotAccountTest(_AccountHarness, unittest.TestCase):
-    """YES-BD2 #64: each slot runs its own 帳號."""
+    """YES-Etheria #64: each slot runs its own 帳號."""
 
     def test_the_slots_account_is_switched_to_before_it_starts(self):
         seen = []

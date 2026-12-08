@@ -22,7 +22,7 @@ written as ``other:<what it is>``.
 
 Usage (Linux, from the repo root):
     QT_QPA_PLATFORM=offscreen PYTHONPATH=tools/linux_tests/shims:. \\
-        ~/.cache/bd2-linux-venv/bin/python tools/dev/screen_check.py run LIB OUT.json
+        ~/.cache/etheria-linux-venv/bin/python tools/dev/screen_check.py run LIB OUT.json
 """
 
 from __future__ import annotations

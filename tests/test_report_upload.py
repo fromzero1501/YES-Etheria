@@ -107,7 +107,7 @@ class UploadTest(unittest.TestCase):
         self.assertEqual(("K7M2QX", ""), (code, why))
         [request] = self.sent
         self.assertEqual(report_upload.URL, request.full_url)
-        self.assertTrue(request.get_header("User-agent").startswith("YES-BD2/"))
+        self.assertTrue(request.get_header("User-agent").startswith("YES-Etheria/"))
         self.assertTrue(base64.b64decode(request.data).startswith(b"PK\x03\x04"))
         [again] = problem_report.records()
         self.assertEqual("K7M2QX", again["upload_code"])

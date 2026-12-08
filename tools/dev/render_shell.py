@@ -291,7 +291,7 @@ def dialogs(shell):
             ("week", week),
             ("clash", clash),
             ("paused", pause_third),
-            ("save-error", lambda d: set_message(d, "Windows 不让建立定时：请重新打开 YES-BD2 再试，还是不行就重开电脑")),
+            ("save-error", lambda d: set_message(d, "Windows 不让建立定时：请重新打开 YES-Etheria 再试，还是不行就重开电脑")),
             ("off", lambda d: d.master.setChecked(False)),
         ],
         "run-notify": [
@@ -355,7 +355,7 @@ def shoot(window):
     from src.ui.shell import theme
 
     try:
-        shell = window._bd2_shell
+        shell = window._etheria_shell
         window.resize(width, height)
         audit(shell.sidebar, "sidebar")
         for mode in ("light", "dark"):

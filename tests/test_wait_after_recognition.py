@@ -5,10 +5,10 @@ saved value other than the old 1.0 default moves over."""
 import unittest
 from types import SimpleNamespace
 
-from src.tasks.BaseBD2Task import (
+from src.tasks.BaseEtheriaTask import (
     RECOGNITION_SETTLE_KEY,
     RECOGNITION_SETTLE_SECONDS,
-    BaseBD2Task,
+    BaseEtheriaTask,
     recognition_settle_from_old,
 )
 
@@ -18,7 +18,7 @@ OLD_KEY = "识别成功后等待秒数"
 def _slept(config):
     slept = []
     task = SimpleNamespace(config=config, sleep=slept.append)
-    BaseBD2Task._sleep_after_recognition(task)
+    BaseEtheriaTask._sleep_after_recognition(task)
     return slept
 
 

@@ -1,4 +1,4 @@
-"""Time how long a copy of YES-BD2 takes to show something, and to show its window.
+"""Time how long a copy of YES-Etheria takes to show something, and to show its window.
 
 Windows only, for a COPY of the tool's working folder (never the installed
 one: this edits the copy's settings).  Usage:

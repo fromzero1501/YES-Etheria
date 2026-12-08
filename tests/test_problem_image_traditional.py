@@ -1,4 +1,4 @@
-"""A 繁中 player's 问题摘要 is Traditional Chinese, all of it (Leo 2026-11-12, YES-BD2 #82)."""
+"""A 繁中 player's 问题摘要 is Traditional Chinese, all of it (Leo 2026-11-12, YES-Etheria #82)."""
 
 import tempfile
 import unittest
@@ -75,7 +75,7 @@ class TraditionalTextTest(unittest.TestCase):
         self.assertIn("1467×824 全螢幕", problem_image.summary_text(self.found))
 
     def test_file_names(self):
-        self.assertTrue(problem_image.file_name(self.found).startswith("YES-BD2-問題-"))
+        self.assertTrue(problem_image.file_name(self.found).startswith("YES-Etheria-問題-"))
         self.assertIn("完整記錄", problem_image.full_log_name(self.found))
 
     def test_full_log(self):

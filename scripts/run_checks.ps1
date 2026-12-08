@@ -14,8 +14,8 @@ function Resolve-PythonExecutable {
     if (-not [string]::IsNullOrWhiteSpace($Python)) {
         $candidates += $Python
     }
-    if (-not [string]::IsNullOrWhiteSpace($env:OK_BD2_PYTHON)) {
-        $candidates += $env:OK_BD2_PYTHON
+    if (-not [string]::IsNullOrWhiteSpace($env:OK_Etheria_PYTHON)) {
+        $candidates += $env:OK_Etheria_PYTHON
     }
     $candidates += Join-Path $workspace ".venv\Scripts\python.exe"
 
@@ -43,7 +43,7 @@ function Resolve-PythonExecutable {
     if ($null -ne $systemPython) {
         return $systemPython.Source
     }
-    throw "Python was not found. Pass -Python or set OK_BD2_PYTHON."
+    throw "Python was not found. Pass -Python or set OK_Etheria_PYTHON."
 }
 
 function Invoke-NativeCommand {

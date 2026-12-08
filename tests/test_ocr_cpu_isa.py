@@ -1,4 +1,4 @@
-"""OCR stays off Intel AMX (YES-BD2 Build 0xC000001D, 2026-11-28).
+"""OCR stays off Intel AMX (YES-Etheria Build 0xC000001D, 2026-11-28).
 
 The Build test step died with 0xC000001D (illegal instruction) at the first
 OCR call on Xeon Platinum 8573C runners that expose AMX: OpenVINO's bfloat16

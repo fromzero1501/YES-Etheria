@@ -86,7 +86,7 @@ class AboutPageTest(unittest.TestCase):
         texts = list(NOTICE) + [credit.what for credit in CREDITS]
         texts += ["关于", "版本、更新和致谢", "使用须知", "致谢（参考或使用了这些项目）"]
         texts += ["BD2DB 图鉴", "跑商售卖物品表", "思源黑体 Noto Sans", "版本 {version}"]
-        texts += ["切换版本", "包含测试版", "检查更新", "BD2 自动日常"]
+        texts += ["切换版本", "包含测试版", "检查更新", "Etheria 自动日常"]
         for language in ("en_US", "ja_JP", "ko_KR"):
             catalog = gettext.translation("ok", CATALOG_ROOT, languages=[language])
             for text in texts:
@@ -180,7 +180,7 @@ class AboutPageTest(unittest.TestCase):
         page = AboutPage(SimpleNamespace(about_tab=None))
         self.assertIsNone(page.update_card)
         self.assertTrue(page.check_button.isHidden())
-        self.assertEqual(about_page.PROJECT_URL, "https://github.com/fromzero1501/YES-BD2")
+        self.assertEqual(about_page.PROJECT_URL, "https://github.com/fromzero1501/YES-Etheria")
         urls = [row.url for row in page.findChildren(about_page.LinkRow)]
         self.assertEqual(len(urls), len(CREDITS) + 1)
         self.assertIn(about_page.PROJECT_URL, urls)

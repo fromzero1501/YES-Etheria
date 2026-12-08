@@ -1,7 +1,7 @@
 """Which Chinese client the game is: 繁中 or 简中.
 
 Every keyword the tool reads is the 简中 client's text.  A player on the 繁中
-client (YES-BD2 issue #3, 2026-10-09) saw the tool stop at the home check.
+client (YES-Etheria issue #3, 2026-10-09) saw the tool stop at the home check.
 Leo (2026-10-09) then asked for the 繁中 client to work: OCR results are turned
 into the 简中 client's words (game_text), and this module remembers which
 client the latest text came from, so game_text also rewrites words both

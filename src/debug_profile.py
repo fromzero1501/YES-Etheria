@@ -15,7 +15,7 @@ from urllib.request import Request, urlopen
 from src.globals import Globals
 
 LATEST_RELEASE_URL = (
-    "https://api.github.com/repos/fromzero1501/YES-BD2/releases/latest"
+    "https://api.github.com/repos/fromzero1501/YES-Etheria/releases/latest"
 )
 RELEASE_VERSION_PATTERN = re.compile(r"^v?(\d+)\.(\d+)\.(\d+)$")
 

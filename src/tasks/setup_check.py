@@ -80,7 +80,7 @@ def _home_traditional(task, frame) -> bool:
     client comes from game_language (never from a player's name alone: two
     different 繁中-only characters in one read).
     """
-    from src.tasks.map_trade.vision import Vision
+    from src.utils.template_vision import Vision
 
     vision = Vision(task)
     left = vision.ocr_text(

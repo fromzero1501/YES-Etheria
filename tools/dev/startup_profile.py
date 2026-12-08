@@ -1,11 +1,11 @@
 # ruff: noqa: E402
-"""Time YES-BD2's startup step by step on Windows, without showing a window.
+"""Time YES-Etheria's startup step by step on Windows, without showing a window.
 
 Usage (from any folder):
   <python.exe> tools/dev/startup_profile.py <working folder copy> <out folder> [--cprofile]
 
 Runs the same steps main.py runs after the single-instance check, builds the
-main window (ok's pages + YES-BD2's own shell) but never shows it and never
+main window (ok's pages + YES-Etheria's own shell) but never shows it and never
 starts the runtime or an event loop, then exits.  Prints one line per step
 with the time since the process started.
 """
@@ -101,7 +101,7 @@ def _timed_init(self, *a, **kw):
 
 _mw.MainWindow.__init__ = _timed_init
 app.do_show_main()
-mark("main window built (YES-BD2 shell installed)")
+mark("main window built (YES-Etheria shell installed)")
 if profiler is not None:
     profiler.disable()
     import pstats

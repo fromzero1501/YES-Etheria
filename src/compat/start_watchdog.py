@@ -1,4 +1,4 @@
-"""打开游戏的等待窗不再卡在「加载中」（YES-BD2 #56，2026-10-26）。
+"""打开游戏的等待窗不再卡在「加载中」（YES-Etheria #56，2026-10-26）。
 
 玩家勾了「打开就自动跑日常」：游戏开到 TOUCH TO START、工具也显示已连接，
 ok-script 的「正在启动，N 秒后超时」却一直不结束，倒数完只换成「加载中」，
@@ -33,7 +33,7 @@ from src.utils import wait_settings
 
 logger = Logger.get_logger(__name__)
 
-_MARKER = "_ok_bd2_start_watchdog"
+_MARKER = "_ok_etheria_start_watchdog"
 
 # Each step in the player's words.
 STEP_REFRESH = "找游戏视窗"
@@ -75,7 +75,7 @@ TIMEOUT_MESSAGE = "打开游戏等了 {seconds} 秒，{what}。" + SETTING_HINT
 STUCK_TAKEN_OVER = "打开游戏时「{step}」卡了 {seconds} 秒没反应；游戏已经连上，直接开始跑。"
 STUCK_MESSAGE = (
     "打开游戏时「{step}」卡了 {seconds} 秒没反应，{state}，这次没有开始。"
-    "请关掉游戏再按开始；还是一样的话，把「看日志」里的 ok-bd2.log 传给开发者。"
+    "请关掉游戏再按开始；还是一样的话，把「看日志」里的 ok-etheria.log 传给开发者。"
 )
 GAME_GONE_MESSAGE = (
     "游戏打开后又关掉了，这次没有开始。请再按一次开始；"
@@ -247,7 +247,7 @@ def _wrap_do_start(original):
         run = StartRun(self, task, exit_after)
         with _runs_lock:
             _runs[run.thread_ident] = run
-        self._ok_bd2_start_run = run
+        self._ok_etheria_start_run = run
         watchdog = threading.Thread(
             target=_watch, args=(run,), name="ok-bd2-start-watchdog", daemon=True
         )
@@ -469,7 +469,7 @@ def _start_without_waiting(run: StartRun) -> None:
 def _wrap_start(original):
     @wraps(original)
     def start_not_behind_stuck(self, task=None, exit_after=False):
-        run = getattr(self, "_ok_bd2_start_run", None)
+        run = getattr(self, "_ok_etheria_start_run", None)
         if run is not None and run.abandoned and not run.finished:
             # The handler thread is still inside the stuck step: a new press
             # would wait behind it forever.

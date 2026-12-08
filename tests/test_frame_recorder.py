@@ -1,4 +1,4 @@
-"""The developer-only frame recorder (off unless BD2_RECORD_FRAMES is set)."""
+"""The developer-only frame recorder (off unless Etheria_RECORD_FRAMES is set)."""
 
 import json
 import os

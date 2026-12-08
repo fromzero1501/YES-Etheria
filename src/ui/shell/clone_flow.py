@@ -774,7 +774,7 @@ def _make_game_fullscreen() -> None:
     if len(tries) >= FULLSCREEN_TRIES or (tries and time.time() - tries[-1] < 8):
         return
     tries.append(time.time())
-    from src.tasks.BaseBD2Task import _set_foreground_attached
+    from src.tasks.BaseEtheriaTask import _set_foreground_attached
 
     try:
         _set_foreground_attached(hwnd)
@@ -881,7 +881,7 @@ def _keep_game_in_front() -> None:
         if _front_check.get("seen") != seen:
             _front_check["seen"] = seen
             logger.info(f"clone: {seen[0]} 「{seen[1]}」 was in front of the game, game brought back")
-    from src.tasks.BaseBD2Task import _set_foreground_attached
+    from src.tasks.BaseEtheriaTask import _set_foreground_attached
 
     _set_foreground_attached(game)
 
@@ -947,7 +947,7 @@ def _hook_notices() -> None:
 
 def run_status() -> dict:
     from src.tasks import run_report
-    from src.tasks.BaseBD2Task import task_info_snapshot
+    from src.tasks.BaseEtheriaTask import task_info_snapshot
 
     report = run_report.active()
     current = data.current_task()

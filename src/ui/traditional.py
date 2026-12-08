@@ -9,7 +9,7 @@ display changes (user, 2026-09-27).
 
 With the app set to Simplified Chinese, untranslated text goes through
 OpenCC's t2s the same way, so a Traditional character typed into a source
-text (爛装) never reaches a Simplified screen (YES-BD2 #57, 2026-10-27).
+text (爛装) never reaches a Simplified screen (YES-Etheria #57, 2026-10-27).
 """
 
 from __future__ import annotations
@@ -82,7 +82,7 @@ def wrap_tr(original):
                 return to_simplified(key)
         return result
 
-    tr._bd2_traditional = True
+    tr._etheria_traditional = True
     return tr
 
 
@@ -95,7 +95,7 @@ def install_traditional_fallback() -> bool:
     for name in ("App", "HeadlessApp"):
         cls = getattr(ok, name, None)
         original = getattr(cls, "tr", None)
-        if original is None or getattr(original, "_bd2_traditional", False):
+        if original is None or getattr(original, "_etheria_traditional", False):
             continue
         cls.tr = wrap_tr(original)
         patched = True

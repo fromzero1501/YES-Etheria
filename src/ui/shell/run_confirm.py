@@ -315,7 +315,7 @@ class RunConfirm(Floating):
                 # the player's own desktop).  The plain box would leave an
                 # empty clone, so it is not shown here.
                 self.close_game.setVisible(False)
-                from src.tasks.DailyBatchTask import (
+                from src.ui.shell.batch_modes import (
                     CLOSE_CLONE_HOW_OPTIONS,
                     CLOSE_CLONE_JUST,
                     CLOSE_CLONE_KEEP,
@@ -336,7 +336,7 @@ class RunConfirm(Floating):
                 buttons.addWidget(self.close_clone, 0, Qt.AlignVCenter)
             # A player asked to close even after a failure (Leo 2026-11-02
             # 「讓他選擇」); shown only while a close box is ticked.
-            from src.tasks.DailyBatchTask import CLOSE_WHEN_CLEAN, CLOSE_WHEN_OPTIONS
+            from src.ui.shell.batch_modes import CLOSE_WHEN_CLEAN, CLOSE_WHEN_OPTIONS
 
             self.close_when_options = CLOSE_WHEN_OPTIONS
             self.close_when = OptionSwitch(*CLOSE_WHEN_OPTIONS, close_when or CLOSE_WHEN_CLEAN)
@@ -446,7 +446,7 @@ def ask(
             if child.weekly and data.day_text(finished) != "今天":
                 when = data.day_text(finished) or when
             done_text[child.key] = when
-    from src.tasks.DailyBatchTask import (
+    from src.ui.shell.batch_modes import (
         CLOSE_CLONE_HOW_KEY,
         CLOSE_CLONE_KEY,
         CLOSE_GAME_KEY,

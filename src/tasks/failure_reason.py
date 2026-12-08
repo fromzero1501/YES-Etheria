@@ -109,7 +109,7 @@ def ensure(task, since: float, status_before: str | None = None) -> str:
 
 
 def _ensure(task, since: float, status_before: str | None) -> str:
-    from src.tasks.BaseBD2Task import task_info_snapshot
+    from src.tasks.BaseEtheriaTask import task_info_snapshot
 
     name = str(getattr(task, "name", "") or "")
     status = str(task_info_snapshot(task).get("状态") or "").strip()

@@ -1,4 +1,4 @@
-"""The status bar on top of the game while a run is on (YES-BD2 #60).
+"""The status bar on top of the game while a run is on (YES-Etheria #60).
 
 Leo 2026-10-28 「做一個執行中可以置頂在遊戲視窗的狀態欄 可以看現在進行中的狀態」
 and 「不要干擾到辨識和判定」.  The bar is drawn after mockup v2
@@ -47,7 +47,7 @@ from PySide6.QtGui import (
 from PySide6.QtWidgets import QWidget
 
 from src.tasks import run_report
-from src.tasks.BaseBD2Task import task_info_snapshot
+from src.tasks.BaseEtheriaTask import task_info_snapshot
 from src.ui.shell import data, hotkeys, icons, theme
 from src.ui.shell.safe import guarded
 from src.ui.shell.widgets import fmt_clock, t, tf

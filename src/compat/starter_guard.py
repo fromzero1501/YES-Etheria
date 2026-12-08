@@ -18,14 +18,14 @@ from src.game_path import get_launcher_exe_names
 logger = Logger.get_logger(__name__)
 
 DEFAULT_SETUP_EXE = "BD2StarterSetup.exe"
-ENV_SETUP_EXE = "OK_BD2_SETUP_EXE"
-ENV_WIZARD_GRACE_SECONDS = "OK_BD2_STARTER_WIZARD_GRACE_SECONDS"
+ENV_SETUP_EXE = "OK_Etheria_SETUP_EXE"
+ENV_WIZARD_GRACE_SECONDS = "OK_Etheria_STARTER_WIZARD_GRACE_SECONDS"
 DEFAULT_WIZARD_GRACE_SECONDS = 30.0
 DEFAULT_POLL_SECONDS = 2.0
 WIZARD_RE_NOTIFY_SECONDS = 60.0
 
-_WAIT_WRAP_MARKER = "_ok_bd2_starter_wait_guard_enabled"
-_EXECUTE_WRAP_MARKER = "_ok_bd2_starter_preflight_enabled"
+_WAIT_WRAP_MARKER = "_ok_etheria_starter_wait_guard_enabled"
+_EXECUTE_WRAP_MARKER = "_ok_etheria_starter_preflight_enabled"
 
 _GUARD_STATE = {
     "preflight_notified": False,
@@ -81,7 +81,7 @@ def starter_preflight_warning(env: dict[str, str] | None = None) -> str | None:
         return None
     return (
         "启动前体检：未能在常见安装位置或注册表找到游戏本体 BrownDust II.exe。"
-        "若游戏已安装在其他位置，请设置 OK_BD2_GAME_PATH 指向游戏本体；"
+        "若游戏已安装在其他位置，请设置 OK_Etheria_GAME_PATH 指向游戏本体；"
         "若尚未安装，请先运行官方 BD2StarterSetup.exe 完成安装。"
     )
 
@@ -106,7 +106,7 @@ def notify_starter_wizard(windows: Iterable[StarterWindow], elapsed_seconds: flo
     if now - _GUARD_STATE["last_wizard_notify_at"] < WIZARD_RE_NOTIFY_SECONDS:
         return
     _GUARD_STATE["last_wizard_notify_at"] = now
-    _emit_notification(message, "BD2 启动器安装向导提示")
+    _emit_notification(message, "Etheria 启动器安装向导提示")
 
 
 def _emit_notification(message: str, title: str) -> None:
@@ -228,7 +228,7 @@ def _warn_preflight(message: str) -> None:
     if _GUARD_STATE["preflight_notified"]:
         return
     _GUARD_STATE["preflight_notified"] = True
-    _emit_notification(message, "BD2 游戏启动前体检")
+    _emit_notification(message, "Etheria 游戏启动前体检")
 
 
 def _enumerate_visible_windows(allowed_exe_names: set[str]) -> list[StarterWindow]:

@@ -2,7 +2,7 @@ import unittest
 
 import numpy as np
 
-from src.tasks.BaseBD2Task import green_mask_from_template
+from src.tasks.BaseEtheriaTask import green_mask_from_template
 
 
 class GreenMaskTest(unittest.TestCase):

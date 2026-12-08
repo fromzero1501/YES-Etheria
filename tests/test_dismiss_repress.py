@@ -9,11 +9,11 @@ pressed the same spot again: that press opened 战场角色设置 behind it and
 import unittest
 from unittest import mock
 
-from src.tasks import BaseBD2Task as base
+from src.tasks import BaseEtheriaTask as base
 
 
 class _Task:
-    press_dismiss = base.BaseBD2Task.press_dismiss
+    press_dismiss = base.BaseEtheriaTask.press_dismiss
 
     def __init__(self):
         self.clicks = []

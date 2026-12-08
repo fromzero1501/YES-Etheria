@@ -13,9 +13,9 @@ from src.compat.launcher_env import (
 
 class LauncherEnvTest(unittest.TestCase):
     def make_install(self, root: Path, app_json: dict | None = None) -> Path:
-        working = root / "data" / "apps" / "yes-bd2" / "working"
+        working = root / "data" / "apps" / "yes-etheria" / "working"
         working.mkdir(parents=True)
-        (root / "yes-bd2.exe").write_bytes(b"")
+        (root / "yes-etheria.exe").write_bytes(b"")
         if app_json is not None:
             (working.parent / "app.json").write_text(json.dumps(app_json), encoding="utf-8")
         return working
@@ -29,7 +29,7 @@ class LauncherEnvTest(unittest.TestCase):
             environ = {}
             self.assertTrue(restore_launcher_env(working, environ, read_version=lambda _: "1.2.3"))
             self.assertEqual("1.2.3", environ["PYAPPIFY_VERSION"])
-            self.assertEqual(str(root / "yes-bd2.exe"), environ["PYAPPIFY_EXECUTABLE"])
+            self.assertEqual(str(root / "yes-etheria.exe"), environ["PYAPPIFY_EXECUTABLE"])
             self.assertEqual("v0.1.6", environ["PYAPPIFY_APP_VERSION"])
             self.assertEqual("v0.1.6", environ["PYAPPIFY_APP_STARTING_VERSION"])
             self.assertEqual("Full", environ["PYAPPIFY_APP_PROFILE"])
@@ -104,16 +104,16 @@ class StaleLauncherPidTest(unittest.TestCase):
     launcher may stay there (language-change relaunch, review 2026-10-09)."""
 
     def make_install(self, root: Path) -> Path:
-        working = root / "data" / "apps" / "yes-bd2" / "working"
+        working = root / "data" / "apps" / "yes-etheria" / "working"
         working.mkdir(parents=True)
-        (root / "yes-bd2.exe").write_bytes(b"")
+        (root / "yes-etheria.exe").write_bytes(b"")
         return working
 
     def test_launcher_keeps_its_pid(self):
         with tempfile.TemporaryDirectory() as folder:
             working = self.make_install(Path(folder))
             environ = {"PYAPPIFY_PID": "1234"}
-            launcher = str(Path(folder) / "yes-bd2.exe")
+            launcher = str(Path(folder) / "yes-etheria.exe")
             self.assertFalse(drop_stale_launcher_pid(working, environ, lambda _pid: launcher))
             self.assertEqual({"PYAPPIFY_PID": "1234"}, environ)
 
@@ -124,9 +124,9 @@ class StaleLauncherPidTest(unittest.TestCase):
             self.make_install(real)
             link = Path(folder) / "link"
             link.symlink_to(real, target_is_directory=True)
-            working = link / "data" / "apps" / "yes-bd2" / "working"
+            working = link / "data" / "apps" / "yes-etheria" / "working"
             environ = {"PYAPPIFY_PID": "1234"}
-            launcher = str(real / "yes-bd2.exe")
+            launcher = str(real / "yes-etheria.exe")
             self.assertFalse(drop_stale_launcher_pid(working, environ, lambda _pid: launcher))
             self.assertIn("PYAPPIFY_PID", environ)
 

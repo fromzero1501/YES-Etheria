@@ -57,9 +57,9 @@ class SingleInstanceTest(unittest.TestCase):
         self.assertTrue(taken)
 
     def test_lock_is_per_folder_and_per_windows_session(self):
-        first = single_instance.mutex_name("C:\\Games\\yes-bd2")
+        first = single_instance.mutex_name("C:\\Games\\yes-etheria")
         self.assertTrue(first.startswith("Local\\"))
-        self.assertNotEqual(first, single_instance.mutex_name("D:\\yes-bd2"))
+        self.assertNotEqual(first, single_instance.mutex_name("D:\\yes-etheria"))
 
     def test_open_copy_comes_to_the_front_or_the_player_is_told(self):
         cases = ((True, False, False), (False, False, True), (False, True, False))

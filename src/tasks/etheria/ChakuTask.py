@@ -22,7 +22,7 @@ import numpy as np
 
 from ok import CannotFindException
 
-from src.tasks.BD2OneTimeTask import BD2OneTimeTask
+from src.tasks.EtheriaOneTimeTask import EtheriaOneTimeTask
 from src.tasks.etheria.common import (
     BOTTOM_NAV_STRICT,
     EtheriaTaskMixin,
@@ -35,7 +35,9 @@ CONF_BACK_MAIN = "结束后回主城"
 # ---------------- 坐标（0–1 相对客户区，按 2026-12-05 采样帧量取） ----------------
 
 # 主城底栏「助理小恰」：OCR 命中优先，这里是兜底落点（底栏 9 格中第 4 格）
-MAIN_ENTRY_POINT = (0.570, 0.925)
+# 2026-12-08 用 OCR 实测的入口 (867,820) 对齐：820/851 ≈ 0.963；原来的 0.925（787px）
+# 偏高 33px，底栏读不到字而走兜底时必定点空（01:10:40 / 01:19:31 两轮都因此异常结束）。
+MAIN_ENTRY_POINT = (0.570, 0.963)
 # 面板页签行：左起第一个页签「助理小恰」
 PANEL_TAB_AREA = (0.03, 0.14, 0.32, 0.26)
 PANEL_TAB_POINT = (0.150, 0.194)
@@ -63,9 +65,11 @@ PINK_RATIO_MIN = 0.30
 
 PANEL_WAIT = 15.0
 CLAIM_WAIT = 8.0
+# 点「返回」之后等主城判据的上限（动画通常 0.4–1.0 s 就结束）
+RETURN_WAIT = 3.0
 
 
-class ChakuTask(EtheriaTaskMixin, BD2OneTimeTask):
+class ChakuTask(EtheriaTaskMixin, EtheriaOneTimeTask):
     takeover = True          # 玩家一动鼠标/键盘就停本轮
     failure_retry = 1        # 领奖类幂等
     frozen_retry = True      # 冻死重来只是重新点一遍，不会重复消耗
@@ -127,10 +131,10 @@ class ChakuTask(EtheriaTaskMixin, BD2OneTimeTask):
             self.go_to_main_city()
 
         self.pause_beat()
-        if not self.click_text(CHAKU_TEXT, area=BOTTOM_NAV_STRICT, after_sleep=0.6,
+        if not self.click_text(CHAKU_TEXT, area=BOTTOM_NAV_STRICT, after_sleep=0.15,
                                name="助理小恰", beat=False):
             self.log_info("底栏没读到「小恰」，用兜底坐标点入口")
-            self.click_rel(*MAIN_ENTRY_POINT, after_sleep=0.6, name="助理小恰(坐标)")
+            self.click_rel(*MAIN_ENTRY_POINT, after_sleep=0.15, name="助理小恰(坐标)")
 
         if not self.wait_found(self.panel_open, time_out=PANEL_WAIT):
             # 面板可能已经打开、只是停在「常用副本 / 商店助手」页签上：
@@ -148,12 +152,12 @@ class ChakuTask(EtheriaTaskMixin, BD2OneTimeTask):
 
     def align_tab(self) -> bool:
         """面板可能停在上次的页签上：点一次「助理小恰」页签（已选中时点也无副作用）。"""
-        if self.click_text(CHAKU_TEXT, area=PANEL_TAB_AREA, after_sleep=0.8,
+        if self.click_text(CHAKU_TEXT, area=PANEL_TAB_AREA, after_sleep=0.15,
                            name="助理小恰页签"):
             return True
         self.log_info("页签行没读到「小恰」，用兜底坐标点页签")
         self.pause_beat()
-        return self.click_rel(*PANEL_TAB_POINT, after_sleep=0.8, name="助理小恰页签(坐标)")
+        return self.click_rel(*PANEL_TAB_POINT, after_sleep=0.15, name="助理小恰页签(坐标)")
 
     # ---------------- 领取 ----------------
 
@@ -169,14 +173,29 @@ class ChakuTask(EtheriaTaskMixin, BD2OneTimeTask):
             return False
 
         self.pause_beat()
-        if not self.click_text(PANEL_ANCHOR, area=CLAIM_BTN_AREA, after_sleep=0.2,
-                               name="一键领取", beat=False):
+        # 主路径：先把游戏提到前台，再按原来的方式发 PostMessage 点击。
+        # 2026-12-08 01:26 探针实测：同一条后台点击序列，窗口在后台时 8 秒纹丝不动，
+        # 提到前台后一次点通（粉色 0.92 → 0）。底栏入口、页签那类导航控件不受影响，
+        # 所以现场看起来是「入口点得开、一键领取点不动」。
+        if self.ensure_foreground():
+            self.log_info("已把游戏提到前台，再点一键领取")
+        box = self.find_text(PANEL_ANCHOR, area=CLAIM_BTN_AREA)
+        if box is not None:
+            self.click(box, after_sleep=0.2, name="一键领取")
+        else:
             self.click_rel(*CLAIM_BTN_POINT, after_sleep=0.2, name="一键领取(坐标)")
 
         if not self.wait_found(self.claim_button_grey, time_out=CLAIM_WAIT):
-            self.log_warning(f"点了一键领取，{CLAIM_WAIT:.0f} 秒内按钮没变灰（可能没点上）")
-            self.dump_texts("一键领取点了没反应，当前屏幕文本")
-            return False
+            # 最后一手：真实鼠标补点。本机 SetCursorPos/mouse_event 在受限环境里会静默
+            # 失效，所以只当兜底，不当主路径；点不中也只是多花一次等待。
+            self.log_info("一键领取点了没变灰，改用真实鼠标补点一次")
+            self.tap_real(*CLAIM_BTN_POINT, after_sleep=0.2, name="一键领取(真鼠标)")
+            if not self.wait_found(self.claim_button_grey, time_out=CLAIM_WAIT):
+                self.log_warning(
+                    f"点了一键领取，提前台点击与真鼠标补点共 {CLAIM_WAIT * 2:.0f} 秒，"
+                    "按钮都没变灰")
+                self.dump_texts("一键领取点了没反应，当前屏幕文本")
+                return False
         self.log_info("按钮已变灰：领取成功")
         return True
 
@@ -208,7 +227,10 @@ class ChakuTask(EtheriaTaskMixin, BD2OneTimeTask):
             if self.is_main():
                 return True
             self.pause_beat(0.6)
-            self.click_rel(*BACK_BTN, after_sleep=1.2, name="返回")
+            self.click_rel(*BACK_BTN, after_sleep=0.15, name="返回")
+            # 返回动画结束就立刻走，动画慢也不会误判成「没回到主城」
+            if self.wait_found(self.is_main, time_out=RETURN_WAIT):
+                return True
         if not self.is_main():
             self.log_info("点返回没回到主城，改用 go_to_main 兜底")
             return self.go_to_main_city()

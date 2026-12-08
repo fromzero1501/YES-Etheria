@@ -34,7 +34,7 @@ class LaunchGameIdTest(unittest.TestCase):
 
     def test_env_override_wins(self):
         self.assertEqual(
-            get_launch_game_id({"OK_BD2_LAUNCH_GAME_ID": "10000009"}),
+            get_launch_game_id({"OK_Etheria_LAUNCH_GAME_ID": "10000009"}),
             "10000009",
         )
 
@@ -125,7 +125,7 @@ class GameVersionChoiceTest(unittest.TestCase):
     def test_env_override_still_wins_over_the_choice(self):
         with patch("src.game_path.chosen_game_id", return_value="10000002"):
             self.assertEqual(
-                "10000009", get_launch_game_id({"OK_BD2_LAUNCH_GAME_ID": "10000009"})
+                "10000009", get_launch_game_id({"OK_Etheria_LAUNCH_GAME_ID": "10000009"})
             )
 
     def test_installed_games_lists_present_folders_with_names(self):
@@ -213,7 +213,7 @@ class GamePathTest(unittest.TestCase):
             game_path = Path(temp_dir) / "BrownDust II.exe"
             game_path.write_bytes(b"")
 
-            with patch.dict(os.environ, {"OK_BD2_GAME_PATH": str(game_path)}):
+            with patch.dict(os.environ, {"OK_Etheria_GAME_PATH": str(game_path)}):
                 self.assertEqual(resolve_game_exe_path(), str(game_path))
 
     def test_resolve_game_exe_path_uses_running_path_before_default_install(self):
@@ -235,7 +235,7 @@ class GamePathTest(unittest.TestCase):
             class DeviceManager:
                 config = {"pc_full_path": ""}
 
-            with patch.dict(os.environ, {"OK_BD2_GAME_PATH": str(game_path)}):
+            with patch.dict(os.environ, {"OK_Etheria_GAME_PATH": str(game_path)}):
                 self.assertEqual(seed_device_manager_game_path(DeviceManager), str(game_path))
 
             self.assertEqual(DeviceManager.config["pc_full_path"], str(game_path))
@@ -245,7 +245,7 @@ class GamePathTest(unittest.TestCase):
             launcher_path = Path(temp_dir) / "Browndust2Starter.exe"
             launcher_path.write_bytes(b"")
 
-            env = {"OK_BD2_LAUNCHER_PATH": str(launcher_path)}
+            env = {"OK_Etheria_LAUNCHER_PATH": str(launcher_path)}
             self.assertEqual(resolve_launcher_exe_path(env=env), str(launcher_path))
 
     def test_resolve_launcher_exe_path_prefers_running_starter(self):
@@ -264,7 +264,7 @@ class GamePathTest(unittest.TestCase):
             ["PrimaryStarter.exe", "FallbackStarter.exe"],
             get_launcher_exe_names(
                 {
-                    "OK_BD2_LAUNCHER_EXE": (
+                    "OK_Etheria_LAUNCHER_EXE": (
                         " PrimaryStarter.exe, FallbackStarter.exe "
                     )
                 }
@@ -374,7 +374,7 @@ class GamePathTest(unittest.TestCase):
             class DeviceManager:
                 config = {"pc_full_path": ""}
 
-            env = {"OK_BD2_LAUNCHER_PATH": str(launcher_path)}
+            env = {"OK_Etheria_LAUNCHER_PATH": str(launcher_path)}
             self.assertEqual(
                 seed_device_manager_launch_path(DeviceManager, env=env),
                 str(launcher_path),

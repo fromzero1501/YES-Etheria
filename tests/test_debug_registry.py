@@ -22,10 +22,10 @@ class DebugRegistryTest(unittest.TestCase):
     def test_debug_registry_contains_probe_tasks(self):
         self.assertEqual(
             [
-                ["src.tasks.BD2ProbeTask", "BD2ProbeTask"],
-                ["src.tasks.BD2MapCollectionProbeTask", "BD2MapCollectionProbeTask"],
-                ["src.tasks.BD2OneTimeTask", "BD2OneTimeTask"],
-                ["src.tasks.BD2DiagnosisTask", "BD2DiagnosisTask"],
+                ["src.tasks.EtheriaProbeTask", "EtheriaProbeTask"],
+                ["src.tasks.EtheriaMapCollectionProbeTask", "EtheriaMapCollectionProbeTask"],
+                ["src.tasks.EtheriaOneTimeTask", "EtheriaOneTimeTask"],
+                ["src.tasks.EtheriaDiagnosisTask", "EtheriaDiagnosisTask"],
             ],
             DEBUG_ONETIME_TASKS,
         )

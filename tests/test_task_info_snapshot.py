@@ -2,7 +2,7 @@
 
 ``task.info`` is a plain dict written by the TaskExecutor worker thread
 (info_set/info_clear/log_* and DailyBatchTask child resets) while UI timers
-and diagnostics read it.  ``BaseBD2Task`` serializes every mutator on
+and diagnostics read it.  ``BaseEtheriaTask`` serializes every mutator on
 ``_info_lock`` and readers take a copy via ``info_snapshot`` /
 ``task_info_snapshot``; tasks outside that hierarchy (ok-framework tasks such
 as trigger tasks, plain stubs) go through a best-effort unlocked fallback.
@@ -13,11 +13,11 @@ import threading
 import unittest
 from types import SimpleNamespace
 
-from src.tasks.BaseBD2Task import BaseBD2Task, task_info_snapshot
+from src.tasks.BaseEtheriaTask import BaseEtheriaTask, task_info_snapshot
 
 
 def _make_task(with_lock=True):
-    """A BaseBD2Task shaped by ``object.__new__`` (the repo's standard stub).
+    """A BaseEtheriaTask shaped by ``object.__new__`` (the repo's standard stub).
 
     Only the attributes the info mutators touch are provided: ``info``,
     ``logger`` (ok's info_set logs non-Log/Error writes; a silenced stdlib
@@ -25,7 +25,7 @@ def _make_task(with_lock=True):
     lock; without the lock the methods exercise the shared fallback lock used
     by instances whose ``__init__`` never ran.
     """
-    task = object.__new__(BaseBD2Task)
+    task = object.__new__(BaseEtheriaTask)
     task.info = {}
     task.logger = logging.getLogger("test_task_info_snapshot")
     task.logger.setLevel(logging.CRITICAL)

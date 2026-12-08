@@ -104,9 +104,9 @@ class GiveUpFrameTest(unittest.TestCase):
         self.assertAlmostEqual(30, self.shade(record["frame_path"]), delta=2)
 
     def test_the_flow_diagnostic_notes_the_give_up(self):
-        from src.tasks.BaseBD2Task import BaseBD2Task
+        from src.tasks.BaseEtheriaTask import BaseEtheriaTask
 
-        task = object.__new__(BaseBD2Task)
+        task = object.__new__(BaseEtheriaTask)
         task.name = "快速狩猎"
         shown = frame(200)
         saved = []

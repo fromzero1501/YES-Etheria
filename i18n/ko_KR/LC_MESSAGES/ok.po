@@ -19,8 +19,8 @@ msgstr "5성 요리"
 msgid "5星料理"
 msgstr "5성 요리"
 
-msgid "BD2 自动日常"
-msgstr "BD2 자동 일일"
+msgid "Etheria 自动日常"
+msgstr "Etheria 자동 일일"
 
 msgid "BD2DB 图鉴"
 msgstr "BD2DB 도감"
@@ -3061,8 +3061,8 @@ msgstr "오늘 무료 횟수를 다 썼습니다(하루 5건). 내일 다시 사
 msgid "Server酱 回复：{message}"
 msgstr "Server酱 응답: {message}"
 
-msgid "YES-BD2 测试"
-msgstr "YES-BD2 테스트"
+msgid "yesEtheria 测试"
+msgstr "yesEtheria 테스트"
 
 msgid "收到这则，跑完通知就设定好了。"
 msgstr "이 메시지를 받았다면 완료 알림 설정이 끝났습니다."

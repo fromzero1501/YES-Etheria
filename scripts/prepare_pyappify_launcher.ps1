@@ -161,7 +161,7 @@ function Update-InstallerNsiTemplate {
 '@
 
     # Player report 2026-10-20: both installers stopped on 「无法停止正在使用
-    # d:\yes-bd2 中 Python/Qt 文件的进程」 after a blue PowerShell window, and a
+    # d:\yes-etheria 中 Python/Qt 文件的进程」 after a blue PowerShell window, and a
     # restart didn't help. The installer runs without admin rights, but the
     # launcher asks for admin (uac: true), so an old launcher or tool still
     # running from the install folder can't be stopped by it; and security
@@ -189,7 +189,7 @@ Function KillInstallDirExecutables
   ${EndIf}
 '@
     # Player reports 2026-10-19/20: installs to a folder the player picked on
-    # D: or F: stopped on 「无法打开要写入的文件 …\yes-bd2.exe」. The installer has
+    # D: or F: stopped on 「无法打开要写入的文件 …\yes-etheria.exe」. The installer has
     # no admin rights, and some drives only let administrators write. The
     # folder is now tried when the player leaves the folder page; one that
     # can't be written keeps them there with a message naming the default
@@ -208,7 +208,7 @@ ascii_check_done:
   ${EndIf}
   ClearErrors
   CreateDirectory "$INSTDIR"
-  FileOpen $R6 "$INSTDIR\yes-bd2-write-test.tmp" w
+  FileOpen $R6 "$INSTDIR\yes-etheria-write-test.tmp" w
   ${If} ${Errors}
     ${If} $R5 == 1
       RMDir "$INSTDIR"
@@ -221,7 +221,7 @@ ascii_check_done:
     Abort
   ${EndIf}
   FileClose $R6
-  Delete "$INSTDIR\yes-bd2-write-test.tmp"
+  Delete "$INSTDIR\yes-etheria-write-test.tmp"
   ${If} $R5 == 1
     RMDir "$INSTDIR"
   ${EndIf}
@@ -780,8 +780,8 @@ pub async fn update_server_reachable(git_url: &str) -> bool {
     }
 }
 
-/// YES-BD2's own relay for networks that can't reach GitHub: a Cloudflare
-/// Worker that forwards only the YES-BD2 repositories, read only.
+/// YES-Etheria's own relay for networks that can't reach GitHub: a Cloudflare
+/// Worker that forwards only the YES-Etheria repositories, read only.
 const UPDATE_RELAY: &str = "https://gh.yesbd2.cc.cd";
 
 static CHOSEN_GIT_URL: Lazy<Mutex<Option<(String, String)>>> = Lazy::new(|| Mutex::new(None));
@@ -918,8 +918,8 @@ $appService = Replace-Once $appService `
 # Players whose network can't reach GitHub at all, with no accelerator, could
 # neither install nor update (Leo 2026-10-20: 「這種問題怎麼根除 不想讓用戶設定
 # 那些有的沒的」). GitHub stays first; when it doesn't answer, installs and
-# updates go through YES-BD2's own relay (cn-mirror/worker.js on Cloudflare),
-# which forwards only the YES-BD2 repositories and only for reading. git still
+# updates go through YES-Etheria's own relay (cn-mirror/worker.js on Cloudflare),
+# which forwards only the YES-Etheria repositories and only for reading. git still
 # checks every object it downloads against its hash.
 $gitRs = Replace-Once $gitRs `
     '    let url = profile.git_url.clone();' `
@@ -1390,7 +1390,7 @@ $pythonEnvRs = Replace-Once $pythonEnvRs `
 
 # Download Python again, from the other source, when the archive can't be
 # unpacked (player report 2026-10-21: 「Extracting archive
-# C:\Temp\python-3.12.10-amd64.zip to D:\yes-bd2\data\apps\yes-bd2\python
+# C:\Temp\python-3.12.10-amd64.zip to D:\yes-etheria\data\apps\yes-etheria\python
 # failed」; both sources' archives are intact, so the copy on that PC was cut
 # off or blocked while being written). The launcher gave up on the first
 # extract failure without trying the backup source, and the message left out
@@ -1440,7 +1440,7 @@ $pythonEnvRs = Replace-Between $pythonEnvRs `
         // Its own file per try: a copy still held open (a scanner, an earlier
         // try) can't stop the next download.
         let archive_path = std::env::temp_dir().join(format!(
-            "yes-bd2-{}-{}-{}",
+            "yes-etheria-{}-{}-{}",
             std::process::id(),
             attempt + 1,
             file_name

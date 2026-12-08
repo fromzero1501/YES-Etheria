@@ -1,6 +1,6 @@
 """No name in src is used without being defined or imported.
 
-PR #526 live test (4K 繁中 2026-11-09): BaseBD2Task.dismiss_field_followers
+PR #526 live test (4K 繁中 2026-11-09): BaseEtheriaTask.dismiss_field_followers
 used FOLLOWERS_ABSENT, missing from its function-local import, so every field
 entry without the 派遣 crowd (跑图, 跑商, 末日之书, 救赎之塔) stopped with a
 NameError.  The unit tests stubbed that method, so none reached the line.

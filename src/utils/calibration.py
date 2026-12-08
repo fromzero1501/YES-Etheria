@@ -5,7 +5,7 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class ReferenceCalibration:
-    """One explicit client-resolution calibration used across BD2 tasks.
+    """One explicit client-resolution calibration used across Etheria tasks.
 
     All reference pixel coordinates in the project are calibrated against a
     known resolution and converted to relative coordinates at runtime.  Keep
