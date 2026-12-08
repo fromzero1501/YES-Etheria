@@ -28,11 +28,13 @@ from src.tasks.etheria.common import EtheriaTaskMixin
 from src.tasks.etheria.pages import (  # noqa: F401  (PAGE_* 供调用方与日志复用)
     PAGE_ARENA_LOBBY,
     PAGE_ARENA_PARK,
+    PAGE_BATTLE,
     PAGE_BATTLE_PREP,
     PAGE_MAIN,
     PAGE_OPPONENT_LIST,
     PAGE_RESULT,
     PAGES,
+    RESULT_TITLE_AREA,
     PageLayer,
 )
 
@@ -118,9 +120,12 @@ REWARD_OVERLAY_AREA = (0.40, 0.79, 0.62, 1.00)    # 领奖遮罩底部「点击�
 REWARD_DOT_MIN_PIXELS = 20
 REWARD_TAB_AREA = (0.10, 0.20, 0.92, 0.32)
 REWARD_TABS = ("每周挑战奖励", "冲段奖励", "段位奖励", "排名奖励")
-REWARD_CLAIM_AREA = (0.50, 0.33, 0.99, 0.82)
+REWARD_CLAIM_AREA = (0.70, 0.30, 0.87, 0.82)   # 只框右边的按钮列（1510×831 实测按钮 x 1101–1241 / y 284–332，列 x 0.70–0.87）
 REWARD_CLAIM_TEXT = "领取"
 REWARD_CLAIM_MAX = 8
+REWARD_CLAIM_WAIT = 2.5         # 切页签后列表重绘实测 0.3–0.6 s，留足慢的一次
+REWARD_CLAIM_AGAIN = 0.8        # 已经领过一行、只是找下一行，列表早刷好了，不必再等满
+REWARD_TAB_SETTLE = 0.15        # 点页签后先给一小段，避免第一帧还停在旧页签的列表上
 REWARD_OVERLAY_TEXTS = ("获得物品", "点击空白")
 REWARD_BLANK = (0.500, 0.920)    # 领奖遮罩的真空白：弹窗底边 y≈0.83 以下、正中间
 REWARD_CLOSE_BTN = (0.841, 0.187)
@@ -634,11 +639,12 @@ class ArenaTask(EtheriaTaskMixin, EtheriaOneTimeTask, PageLayer):
         return float(patch.mean())
 
     def in_battle(self):
-        """战斗中 HUD 判据：准备页的「波次」在准备页本身就存在，不能拿来判进战斗。"""
-        names = self.screen_texts()          # 一次读屏判两件事
-        if any(t in n for t in BATTLE_HUD_TEXTS for n in names):
-            return True
-        return not any(t in n for t in PREP_TEXTS for n in names)
+        """战斗中判据：直接问「现在在哪一页」，认战斗页（判据在 pages.PAGE_BATTLE 里，一小块区域）。
+
+        原先整帧读屏再本地比对 HUD 词与准备页词（600 ms）；page_key 一轮判七页共 7 块小区域
+        （约 378 ms），且判据词与其它地方共用同一份定义，不会各写一套。
+        """
+        return self.page_key() == PAGE_BATTLE
 
     def has_loadout_modal(self, names=None):
         """准备页的「阵容不一致」确认框在不在：问句片段 + 两个按钮名任一命中。
@@ -685,12 +691,12 @@ class ArenaTask(EtheriaTaskMixin, EtheriaOneTimeTask, PageLayer):
                 self.click_rel(*BATTLE_BTN, after_sleep=0, name=f"{label}(兜底)")
 
             def settled():
-                names = self.screen_texts()
-                if any(t in n for t in RESULT_TEXTS for n in names):
+                key = self.page_key()
+                if key == PAGE_RESULT:
                     return "result"
-                if self.has_loadout_modal(names):
+                if self.has_loadout_modal():
                     return "modal"      # 点完才弹的确认框：立刻清掉，别空等 8 秒
-                if not any(t in n for t in PREP_TEXTS for n in names):
+                if key == PAGE_BATTLE:
                     return "battle"
                 return None
 
@@ -712,13 +718,15 @@ class ArenaTask(EtheriaTaskMixin, EtheriaOneTimeTask, PageLayer):
         """等结算并点空白回选对手页，返回是否胜利。"""
         deadline = time.time() + timeout
         while time.time() < deadline and not self.stop_requested():
-            names = self.screen_texts()      # 一次读屏判「输 / 赢」
-            if any("战斗失败" in n for n in names):
-                win = False
-                break
-            if any(t in n for t in ("战斗胜利", "获得奖励") for n in names):
-                win = True
-                break
+            key = self.page_key()
+            if key == PAGE_RESULT:
+                # 结算页标题区（约 8% 画面）：输赢各读一次、每次约 30 ms
+                if self.has_text("战斗失败", area=RESULT_TITLE_AREA, crop=True):
+                    win = False
+                    break
+                if self.has_text("战斗胜利", area=RESULT_TITLE_AREA, crop=True):
+                    win = True
+                    break
             self.sleep(0.4)
         else:
             raise CannotFindException(f"等待结算超时（{timeout:.0f}s）")
@@ -852,26 +860,52 @@ class ArenaTask(EtheriaTaskMixin, EtheriaOneTimeTask, PageLayer):
             self.log_warning(f"找不到「{tab}」页签，跳过该页")
             return False
         self.log_info(f"切到「{tab}」页签（框中心 {box.x + box.width / 2:.0f},{box.y + box.height / 2:.0f}）")
-        self.click(box, after_sleep=0)
-        self.wait_found(lambda: self.has_text(REWARD_PANEL_TEXT, area=REWARD_TITLE_AREA, crop=True), 1.5)
+        # 点完只睡一小段：列表是整体替换的，第一帧常常还是旧页签的内容，
+        # 立刻去找「领取」会读到旧行（或读到空），所以「等它出现」交给 claim_current_tab 轮询。
+        self.click(box, after_sleep=REWARD_TAB_SETTLE)
+        # 这里只确认面板还在（切页签不会关它）；列表有没有刷新由领奖那段自己等
         if not self.has_text(REWARD_PANEL_TEXT, area=REWARD_TITLE_AREA, crop=True):
             self.log_warning(f"切「{tab}」后奖励面板不见了")
             return False
         return True
 
     def claim_current_tab(self, tab):
+        """把当前页签里能领的都点掉。
+
+        切页签后列表要重绘（实测 0.3–0.6 s）。旧写法只读一帧就判「没有可领的」，
+        于是四个页签几百毫秒内被切完、一个都没领到——这就是 2026-12-09 截图反馈的
+        「领取按钮还没识别到，就切换到另一项奖励了」。
+        现在改成：先轮询等「领取」出现（最多 REWARD_CLAIM_WAIT），
+        点完等这一行变成「已领取」再找下一个，不再一帧定生死。
+        """
         count = 0
+        last_center = None
         for index in range(1, REWARD_CLAIM_MAX + 1):
             # 遮罩是半透明的，底下的「领取」照样能被 OCR 读出来；不清掉就会一直点在遮罩上
             self.dismiss_reward_overlay()
             if self.has_text("点击空白", area=REWARD_OVERLAY_AREA, crop=True):
                 self.log_warning(f"{tab}：领奖遮罩关不掉，停止点领取")
                 break
-            box = self.find_exact(REWARD_CLAIM_TEXT, area=REWARD_CLAIM_AREA, crop=True)
-            if not box:
+            found = {}
+
+            def grab():
+                box = self.find_exact(REWARD_CLAIM_TEXT, area=REWARD_CLAIM_AREA, crop=True)
+                if box:
+                    found["box"] = box
+                return box is not None
+
+            # 第一次找是在等列表重绘，给足；已经领过就说明列表早刷好了，找下一行用短超时
+            wait = REWARD_CLAIM_WAIT if count == 0 else REWARD_CLAIM_AGAIN
+            if not self.wait_until(grab, time_out=wait):
                 break
+            box = found["box"]
+            center = (box.x + box.width / 2, box.y + box.height / 2)
+            if last_center and abs(center[0] - last_center[0]) < 8 and abs(center[1] - last_center[1]) < 8:
+                self.log_warning(f"{tab}：刚点过的那一行还是「领取」（可能没变成已领取），停止重复点")
+                break
+            last_center = center
             self.log_info(f"{tab}：第 {index} 次点「领取」（框中心 "
-                          f"{box.x + box.width / 2:.0f},{box.y + box.height / 2:.0f}）")
+                          f"{center[0]:.0f},{center[1]:.0f}）")
             self.click(box, after_sleep=0)
             count += 1
             self.dismiss_reward_overlay()
