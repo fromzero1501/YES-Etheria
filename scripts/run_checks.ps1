@@ -89,10 +89,10 @@ $assignedRuffCache = [string]::IsNullOrWhiteSpace($previousRuffCache)
 $assignedPycachePrefix = [string]::IsNullOrWhiteSpace($previousPycachePrefix)
 
 if ($assignedRuffCache) {
-    $env:RUFF_CACHE_DIR = Join-Path $env:TEMP "ok-bd2-ruff-cache"
+    $env:RUFF_CACHE_DIR = Join-Path $env:TEMP "ok-etheria-ruff-cache"
 }
 if ($assignedPycachePrefix) {
-    $env:PYTHONPYCACHEPREFIX = Join-Path $env:TEMP "ok-bd2-pycache"
+    $env:PYTHONPYCACHEPREFIX = Join-Path $env:TEMP "ok-etheria-pycache"
 }
 
 Push-Location $workspace

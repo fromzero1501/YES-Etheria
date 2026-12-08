@@ -1,4 +1,4 @@
-"""Refresh src/tasks/affinity/data/counseling.json from souseha's BD2DB.
+"""Refresh src/tasks/affinity/data/counseling.json from souseha's EtheriaDB.
 
     python tools/fetch_souseha_counseling.py            downloads the site's module
     python tools/fetch_souseha_counseling.py FILE.js    reads a saved copy instead
@@ -38,7 +38,7 @@ console.log(JSON.stringify(details.default));
 
 
 def get(url: str) -> str:
-    request = urllib.request.Request(url, headers={"User-Agent": "bd2-auto counseling snapshot"})
+    request = urllib.request.Request(url, headers={"User-Agent": "etheria-auto counseling snapshot"})
     with urllib.request.urlopen(request, timeout=60) as response:
         return response.read().decode("utf-8")
 

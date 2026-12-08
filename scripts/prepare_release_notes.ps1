@@ -87,7 +87,7 @@ $releaseNotes = @(
     "- [yes-etheria-win32-online-setup.exe](https://github.com/fromzero1501/YES-Etheria/releases/download/$ReleaseTag/yes-etheria-win32-online-setup.exe) 在线安装包（推荐，约 5 MB），安装时联网下载其余部分。"
     "- [yes-etheria-win32-Full-setup.exe](https://github.com/fromzero1501/YES-Etheria/releases/download/$ReleaseTag/yes-etheria-win32-Full-setup.exe) 完整离线安装包，文件很大，安装时不能联网才用。"
     "- 两种装好后完全一样，打开工具时都会自动更新。"
-    "- 不要下载 yes-bd2-win32.zip 或 Source code 压缩包。"
+    "- 不要下载 yes-etheria-win32.zip 或 Source code 压缩包。"
 ) -join "`n"
 
 $workspace = (Resolve-Path -LiteralPath ".").Path

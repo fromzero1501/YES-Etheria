@@ -17,7 +17,7 @@ from src.compat.starter_guard import (
 )
 
 STARTER_PATH = r"C:\ProgramData\Neowiz\Browndust2Starter\Browndust2Starter.exe"
-SETUP_PATH = r"C:\ProgramData\Neowiz\Browndust2Starter\BD2StarterSetup.exe"
+SETUP_PATH = r"C:\ProgramData\Neowiz\Browndust2Starter\EtheriaStarterSetup.exe"
 GAME_PATH = r"D:\Neowiz\Browndust2\Browndust2_10000001\BrownDust II.exe"
 
 
@@ -90,7 +90,7 @@ class StarterWizardWatcherTest(unittest.TestCase):
 
 class StarterGuardConfigTest(unittest.TestCase):
     def test_setup_exe_names_default(self):
-        self.assertEqual(get_setup_exe_names(), ["BD2StarterSetup.exe"])
+        self.assertEqual(get_setup_exe_names(), ["EtheriaStarterSetup.exe"])
 
     def test_setup_exe_names_env_list(self):
         env = {"OK_Etheria_SETUP_EXE": " OneSetup.exe, 'TwoSetup.exe' "}
@@ -117,7 +117,7 @@ class StarterPreflightTest(unittest.TestCase):
     def test_warning_when_game_missing(self):
         with patch("src.game_path.resolve_game_exe_path", return_value=""):
             message = starter_preflight_warning()
-        self.assertIn("BD2StarterSetup.exe", message)
+        self.assertIn("EtheriaStarterSetup.exe", message)
         self.assertIn("OK_Etheria_GAME_PATH", message)
 
     def test_no_warning_when_game_found(self):

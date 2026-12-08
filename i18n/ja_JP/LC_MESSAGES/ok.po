@@ -1,7 +1,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: ok-bd2 1.0\n"
+"Project-Id-Version: ok-etheria 1.0\n"
 "Language: ja_JP\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -22,8 +22,8 @@ msgstr "5つ星料理"
 msgid "Etheria 自动日常"
 msgstr "Etheria オートデイリー"
 
-msgid "BD2DB 图鉴"
-msgstr "BD2DB 図鑑"
+msgid "EtheriaDB 图鉴"
+msgstr "EtheriaDB 図鑑"
 
 msgid "TEAM{team} · {n}/{max} 个角色 · 点头像移出，点下面的角色加入"
 msgstr "TEAM{team} · キャラクター {n}/{max} · 顔アイコンをクリックで外す、下のキャラクターをクリックで追加"

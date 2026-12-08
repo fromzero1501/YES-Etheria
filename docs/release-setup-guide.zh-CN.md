@@ -1,14 +1,14 @@
 # YES-Etheria 发布配置指南
 
 这份配置只需要做一次。配置完成后，推送 `v0.1.0` 这类 tag，GitHub
-Actions 会自动生成 PyAppify 安装包，并同步 `YES-BD2-update` 更新仓库。
+Actions 会自动生成 PyAppify 安装包，并同步 `YES-Etheria-update` 更新仓库。
 
 ## 1. 创建 GitHub 更新仓库
 
 在 GitHub 创建一个新仓库：
 
 ```text
-fromzero1501/YES-BD2-update
+fromzero1501/YES-Etheria-update
 ```
 
 建议保持空仓库，不要勾选初始化 README、`.gitignore` 或 License。发布流程会
@@ -17,12 +17,12 @@ fromzero1501/YES-BD2-update
 ## 2. 创建 GitHub token
 
 在 GitHub 创建一个 Fine-grained personal access token，给它访问
-`fromzero1501/YES-BD2-update` 的权限。
+`fromzero1501/YES-Etheria-update` 的权限。
 
 推荐权限：
 
 ```text
-Repository access: Only selected repositories -> fromzero1501/YES-BD2-update
+Repository access: Only selected repositories -> fromzero1501/YES-Etheria-update
 Contents: Read and write
 Metadata: Read-only
 ```

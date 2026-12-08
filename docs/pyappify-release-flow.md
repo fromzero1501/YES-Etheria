@@ -41,13 +41,13 @@ Create these repositories before publishing a tag:
 
 ```text
 https://github.com/fromzero1501/YES-Etheria
-https://github.com/fromzero1501/YES-BD2-update
+https://github.com/fromzero1501/YES-Etheria-update
 ```
 
 Configure these GitHub Actions secrets:
 
 ```text
-OK_GH     GitHub token that can push to fromzero1501/YES-BD2-update
+OK_GH     GitHub token that can push to fromzero1501/YES-Etheria-update
 ```
 
 ## Packaging modes
@@ -65,7 +65,7 @@ Both modes always publish the full installer, online installer, launcher ZIP,
 and checksum; the workflow fails if any of them is missing.
 
 When launcher inputs have not changed since the previous release, both modes
-reuse the launcher from the previous `yes-bd2-win32.zip`. Changes to
+reuse the launcher from the previous `yes-etheria-win32.zip`. Changes to
 `pyappify.yml`, `icons/`, or `scripts/prepare_pyappify_launcher.ps1` disable
 reuse automatically and force a fresh launcher compilation. This makes reuse a
 safe optimization instead of a manual release setting.

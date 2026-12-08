@@ -782,7 +782,7 @@ pub async fn update_server_reachable(git_url: &str) -> bool {
 
 /// YES-Etheria's own relay for networks that can't reach GitHub: a Cloudflare
 /// Worker that forwards only the YES-Etheria repositories, read only.
-const UPDATE_RELAY: &str = "https://gh.yesbd2.cc.cd";
+const UPDATE_RELAY: &str = "https://gh.yesetheria.cc.cd";
 
 static CHOSEN_GIT_URL: Lazy<Mutex<Option<(String, String)>>> = Lazy::new(|| Mutex::new(None));
 

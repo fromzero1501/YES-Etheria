@@ -8,8 +8,8 @@ otherwise.
 
 ## Upstream Project
 
-This tool is a modified version of ok-bd2 by GodRaymond233
-(https://github.com/GodRaymond233/ok-bd2), released under GPL-3.0 (see
+This tool is a modified version of ok-etheria by GodRaymond233
+(https://github.com/GodRaymond233/ok-etheria), released under GPL-3.0 (see
 `LICENSE`). This repository keeps that license and its notices.
 
 ## Bundled Files From Other Projects
@@ -20,13 +20,11 @@ This tool is a modified version of ok-bd2 by GodRaymond233
 | Lucide icons | `assets/ui/icons/` | ISC, see `assets/ui/icons/LICENSE` | https://github.com/lucide-icons/lucide |
 | ChildStream (clone-desktop viewer, adapted) | `tools/clone_desktop/` | MIT, see `tools/clone_desktop/LICENSE-childstream.txt` | https://github.com/mattxslv/childstream |
 | Lucian UX/UI Prompt #438 「Loading to done button」 (motion ported to Qt) | `src/ui/shell/progress_button.py` | MIT License (c) 2026 Seokwoooo, notice at the top of the file | https://lucianlabs.dev/uxui-prompt/#438 |
-| Item icons | `assets/ui/items/` | Game art hosted by BD2DB; rights stay with the game's publisher, see `assets/ui/items/SOURCE.md` | https://browndust2-db.souseha.com/ |
 
 ## Data Sources
 
 | What | How it is used | Source |
 |---|---|---|
-| BD2DB (souseha) | Game names in the five UI languages (`tools/i18n/`), item icons | https://browndust2-db.souseha.com/ |
 | 「跑商售卖物品」 sheet by 時樂淵 | Which items the trade task sells | https://space.bilibili.com/14949646 |
 
 ## Direct Runtime Dependencies
@@ -88,11 +86,9 @@ licenses and attribution requirements are also preserved.
 | ok-oldking/ok-script-app | Reference starter template for ok-script applications, example tasks, custom tabs, i18n, tests, and packaging files | https://github.com/ok-oldking/ok-script-app |
 | ok-oldking/ok-wuthering-waves | Reference for mature ok-script game automation structure, trigger task registration, custom tabs, logging, and update packaging | https://github.com/ok-oldking/ok-wuthering-waves |
 | babalae/BetterGI | Idea for running the game on a separate Windows desktop (桌面分身); no code copied | https://github.com/babalae/better-genshin-impact |
-| JZPPP/MaaBD2 | Reference for BrownDust II map-collection navigation ideas. | https://github.com/JZPPP/MaaBD2 |
-| BD2DB | Public market data used once to seed the bundled 1-28 day price snapshot. The runtime does not query this site. | https://browndust2-db.souseha.com/en/market-data |
 
 ## Game And Platform Materials
 
-BrownDust II names, UI screenshots, icons, and template images belong to their
+Etheria names, UI screenshots, icons, and template images belong to their
 respective rights holders. This project uses them only for image recognition,
 testing, and documentation of this automation tool.

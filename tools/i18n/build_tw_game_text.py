@@ -5,7 +5,7 @@ text is first simplified (OpenCC t2s) and then this table turns the words the
 two clients name differently into the 简中 ones (src/utils/game_text.py).
 
 Sources, 繁中 -> 简中:
-- names: souseha BD2DB (Leo 2026-10-03: game words follow souseha), the
+- names: souseha EtheriaDB (Leo 2026-10-03: game words follow souseha), the
   cartridges, maps, hunting grounds, materials, collections, dishes
   (db-packs, db-items) and the characters, costumes and skills already in
   src/tasks/fiend_hunt/data/characters.json; plus tools/i18n/names.json and
@@ -56,7 +56,7 @@ console.log(JSON.stringify({
 
 
 def get(url: str) -> str:
-    request = urllib.request.Request(url, headers={"User-Agent": "bd2-auto game text"})
+    request = urllib.request.Request(url, headers={"User-Agent": "etheria-auto game text"})
     with urllib.request.urlopen(request, timeout=60) as response:
         return response.read().decode("utf-8")
 

@@ -17,7 +17,7 @@ from src.game_path import get_launcher_exe_names
 
 logger = Logger.get_logger(__name__)
 
-DEFAULT_SETUP_EXE = "BD2StarterSetup.exe"
+DEFAULT_SETUP_EXE = "EtheriaStarterSetup.exe"
 ENV_SETUP_EXE = "OK_Etheria_SETUP_EXE"
 ENV_WIZARD_GRACE_SECONDS = "OK_Etheria_STARTER_WIZARD_GRACE_SECONDS"
 DEFAULT_WIZARD_GRACE_SECONDS = 30.0
@@ -80,9 +80,9 @@ def starter_preflight_warning(env: dict[str, str] | None = None) -> str | None:
     if resolve_game_exe_path(env=env):
         return None
     return (
-        "启动前体检：未能在常见安装位置或注册表找到游戏本体 BrownDust II.exe。"
+        "启动前体检：未能在常见安装位置或注册表找到游戏本体。"
         "若游戏已安装在其他位置，请设置 OK_Etheria_GAME_PATH 指向游戏本体；"
-        "若尚未安装，请先运行官方 BD2StarterSetup.exe 完成安装。"
+        "若尚未安装，请先运行官方 EtheriaStarterSetup.exe 完成安装。"
     )
 
 
@@ -95,9 +95,9 @@ def enable_starter_launch_guard() -> None:
 
 def notify_starter_wizard(windows: Iterable[StarterWindow], elapsed_seconds: float) -> None:
     lines = [
-        f"Neowiz 启动器窗口已持续可见 {elapsed_seconds:.0f} 秒，但游戏窗口尚未出现。",
+        f"启动器窗口已持续可见 {elapsed_seconds:.0f} 秒，但游戏窗口尚未出现。",
         "若启动器正在显示“选择安装游戏的位置”等安装/修复界面，"
-        "请手动完成该向导（必要时先运行官方 BD2StarterSetup.exe 修复安装）。",
+        "请手动完成该向导（必要时先运行官方 EtheriaStarterSetup.exe 修复安装）。",
         "向导完成后启动器会继续拉起游戏，脚本会持续等待，无需重启脚本。",
     ]
     message = "\n".join(lines)
@@ -144,7 +144,7 @@ class StarterWizardWatcher:
     def start(self) -> None:
         if self._thread is not None or os.name != "nt":
             return
-        self._thread = threading.Thread(target=self._run, name="ok-bd2-starter-guard", daemon=True)
+        self._thread = threading.Thread(target=self._run, name="ok-etheria-starter-guard", daemon=True)
         self._thread.start()
 
     def stop(self, timeout: float = 2.0) -> None:

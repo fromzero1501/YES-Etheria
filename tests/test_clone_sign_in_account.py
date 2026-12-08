@@ -51,7 +51,7 @@ class SignInAccountTest(unittest.TestCase):
             windll = mock.Mock(advapi32=advapi)
             with mock.patch.object(clone_desktop.ctypes, "windll", windll, create=True):
                 self.assertEqual(bool(found), clone_desktop.saved_sign_in())
-            self.assertEqual("bd2-auto/clone-desktop", advapi.CredReadW.call_args.args[0])
+            self.assertEqual("etheria-auto/clone-desktop", advapi.CredReadW.call_args.args[0])
             self.assertEqual(found, advapi.CredFree.call_count)
 
 

@@ -1,7 +1,7 @@
 ﻿<#
 .SYNOPSIS
   One-time setup (or undo) for 桌面分身: the Windows child session that the
-  game and bd2-auto run in, so they never touch the real mouse.
+  game and etheria-auto run in, so they never touch the real mouse.
 
 .DESCRIPTION
   Run it from the repo folder. It asks for Administrator with a UAC prompt.
@@ -10,7 +10,7 @@
       powershell -NoProfile -ExecutionPolicy Bypass -File tools\clone_desktop\setup.ps1 -Undo
 
   What it changes (-Undo puts each one back):
-  - It builds CloneDesktop.exe into %LOCALAPPDATA%\bd2-auto\clone-desktop.
+  - It builds CloneDesktop.exe into %LOCALAPPDATA%\etheria-auto\clone-desktop.
   - It sets HKCU\Software\Microsoft\Terminal Server Client
     RemoteDesktop_SuppressWhenMinimized = 2, so a minimised viewer keeps
     the clone desktop drawing.
@@ -41,7 +41,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-if (-not $DataDir) { $DataDir = Join-Path $env:LOCALAPPDATA 'bd2-auto\clone-desktop' }
+if (-not $DataDir) { $DataDir = Join-Path $env:LOCALAPPDATA 'etheria-auto\clone-desktop' }
 New-Item -ItemType Directory -Force -Path $DataDir | Out-Null
 $logFile = Join-Path $DataDir 'setup.log'
 $stateFile = Join-Path $DataDir 'setup-state.json'
@@ -92,15 +92,15 @@ function Invoke-Native([scriptblock]$command) {
 }
 
 # Block rules, so turning Remote Desktop on lets no other machine in.
-$blockRuleNames = 'bd2-auto-clone-desktop-block-rdp-tcp', 'bd2-auto-clone-desktop-block-rdp-udp'
+$blockRuleNames = 'etheria-auto-clone-desktop-block-rdp-tcp', 'etheria-auto-clone-desktop-block-rdp-udp'
 
 function Add-RdpBlockRules {
     $port = (Get-ItemProperty -Path "$tsKey\WinStations\RDP-Tcp" -ErrorAction SilentlyContinue).PortNumber
     if (-not $port) { $port = 3389 }
     foreach ($protocol in 'TCP', 'UDP') {
-        $name = 'bd2-auto-clone-desktop-block-rdp-' + $protocol.ToLower()
+        $name = 'etheria-auto-clone-desktop-block-rdp-' + $protocol.ToLower()
         Remove-NetFirewallRule -Name $name -ErrorAction SilentlyContinue
-        New-NetFirewallRule -Name $name -DisplayName "bd2-auto 桌面分身：擋住其他電腦連進遠端桌面 ($protocol $port)" `
+        New-NetFirewallRule -Name $name -DisplayName "etheria-auto 桌面分身：擋住其他電腦連進遠端桌面 ($protocol $port)" `
             -Direction Inbound -Action Block -Protocol $protocol -LocalPort $port -Profile Any | Out-Null
     }
     Say "防火牆：已加規則擋住其他電腦連進遠端桌面（連接埠 $port，這台電腦自己連自己不受影響）"

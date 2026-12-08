@@ -4,7 +4,7 @@
 
 <h1 align="center">YES-Etheria</h1>
 
-<p align="center"><b>Open the tool, press one button, and your Brown Dust 2 dailies are done.</b></p>
+<p align="center"><b>Open the tool, press one button, and your Etheria dailies are done.</b></p>
 
 <p align="center">
   <a href="README.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <b>English</b> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a>
@@ -20,7 +20,7 @@
 > [!IMPORTANT]
 > **Players: download `yes-etheria-win32-online-setup.exe` from [Releases](https://github.com/fromzero1501/YES-Etheria/releases/latest) and install it.** The `Source code` archives and the green **Code → Download ZIP** are the source code, not the installer.
 >
-> **For the PC (desktop app) version of Brown Dust 2 only**; phones and emulators are not supported.
+> **For the PC (desktop app) version of Etheria only**; phones and emulators are not supported.
 >
 > **Switch the game language to Simplified Chinese first.** The tool reads the text on the game screen, and for now it only reads Simplified Chinese. **More game languages are coming soon.**
 > The tool's own interface has 5 languages; change it under **Settings → Language** in the tool.
@@ -30,7 +30,7 @@
 - **Free and open source**: a personal learning project in Python, image recognition, OCR and UI automation. It costs nothing.
 - **Screen and mouse only**: it never reads or changes game memory or game files.
 - **Your own risk**: automation tools may break the game's or platform's terms of service. Restrictions, bans or reward rollbacks are on the user.
-- **Unofficial**: not related to the developers, publishers or platforms of Brown Dust 2.
+- **Unofficial**: not related to the developers, publishers or platforms of Etheria.
 - **No profit use**: boosting, selling scripts, paid hosting or any other for-profit use is not allowed.
 
 <p align="center"><img src="docs/images/home.jpg" alt="Home" width="760"></p>
@@ -130,8 +130,8 @@ To undo: Settings → "Undo Clone Desktop setup" → "Undo".
 | Problem | What to do |
 |---|---|
 | Sign-in fails, password rejected | Type the account password, not the PIN; for a Microsoft account use the Microsoft password; if only Windows Hello is allowed, press "Turn it off for me" first |
-| "516" or "Remote access to the server is not enabled / the remote computer is turned off" | The clone couldn't be reached; it's not a password problem. Try in order: reopen the tool and press again → restart the PC and try again (often needed right after setup) → PCs that used optimizer/cleanup tools or RDP Wrapper may not support it. If it still fails, open an [issue](https://github.com/fromzero1501/YES-Etheria/issues) with `%LOCALAPPDATA%\bd2-auto\clone-desktop\viewer.log` |
-| The clone program is gone | An antivirus may have deleted it: add `%LOCALAPPDATA%\bd2-auto\clone-desktop` to its trusted list, then press "First-time setup" again |
+| "516" or "Remote access to the server is not enabled / the remote computer is turned off" | The clone couldn't be reached; it's not a password problem. Try in order: reopen the tool and press again → restart the PC and try again (often needed right after setup) → PCs that used optimizer/cleanup tools or RDP Wrapper may not support it. If it still fails, open an [issue](https://github.com/fromzero1501/YES-Etheria/issues) with `%LOCALAPPDATA%\etheria-auto\clone-desktop\viewer.log` |
+| The clone program is gone | An antivirus may have deleted it: add `%LOCALAPPDATA%\etheria-auto\clone-desktop` to its trusted list, then press "First-time setup" again |
 | The PC won't shut down | Close the clone window with X first, or in Task Manager → Users, sign out the same-named user with fewer processes |
 
 </details>
@@ -143,7 +143,7 @@ To undo: Settings → "Undo Clone Desktop setup" → "Undo".
 | `yes-etheria-win32-online-setup.exe` | **Pick this one.** About 5 MB; fetches the rest while installing, usually faster |
 | `yes-etheria-win32-Full-setup.exe` | Full offline installer, a large file; only if you can't be online while installing |
 
-The `Source code` archives GitHub adds and `yes-bd2-win32.zip` are not installers; players don't need them.
+The `Source code` archives GitHub adds and `yes-etheria-win32.zip` are not installers; players don't need them.
 
 <details>
 <summary><b>Run from source (developers)</b></summary>
@@ -161,8 +161,8 @@ py -3.12 -m venv .venv
 If the game is not in the default location, set these before starting:
 
 ```powershell
-$env:OK_Etheria_LAUNCHER_PATH = "C:\Path\To\Browndust2Starter.exe"
-$env:OK_Etheria_GAME_PATH = "D:\Path\To\BrownDust II.exe"
+$env:OK_Etheria_LAUNCHER_PATH = "C:\Path\To\gameue_cpp-win64-shipping.exe"
+$env:OK_Etheria_GAME_PATH = "D:\Path\To\gameue_cpp-win64-shipping.exe"
 ```
 
 Dependencies come from `pyproject.toml` and `uv.lock`; `requirements*.txt` are exported by uv, so don't edit them by hand.
@@ -178,15 +178,13 @@ More: [Architecture](docs/architecture.md) · [Release checklist](docs/release-c
 
 ## Thanks
 
-YES-Etheria is built on [GodRaymond233/ok-bd2](https://github.com/GodRaymond233/ok-bd2); the framework and one-click updates come from [ok-script](https://github.com/ok-oldking/ok-script). Thanks also to:
+YES-Etheria is built on [GodRaymond233/ok-etheria](https://github.com/GodRaymond233/ok-etheria); the framework and one-click updates come from [ok-script](https://github.com/ok-oldking/ok-script). Thanks also to:
 
-- [BD2DB](https://browndust2-db.souseha.com/): game names and data
 - [時樂淵](https://space.bilibili.com/14949646) on bilibili: the trade-run selling sheet
 - [BetterGI](https://github.com/babalae/better-genshin-impact), [ChildStream](https://github.com/mattxslv/childstream): the Clone Desktop approach and viewer window
-- [JZPPP/MaaBD2](https://github.com/JZPPP/MaaBD2): map collection routes
 
 The tool's About page lists every credit; third-party dependencies and assets are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## License
 
-The code is released under [GPL-3.0](LICENSE), the same as ok-bd2. Game names, screenshots, icons and UI assets belong to their respective owners.
+The code is released under [GPL-3.0](LICENSE), the same as ok-etheria. Game names, screenshots, icons and UI assets belong to their respective owners.

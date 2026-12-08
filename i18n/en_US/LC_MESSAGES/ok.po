@@ -1,7 +1,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: ok-bd2 1.0\n"
+"Project-Id-Version: ok-etheria 1.0\n"
 "Language: en_US\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -1830,8 +1830,8 @@ msgstr "Lavender"
 msgid "淡紫、深色，或跟着 Windows 的设定"
 msgstr "Lavender, dark, or follow Windows"
 
-msgid "BD2DB 图鉴"
-msgstr "BD2DB Database"
+msgid "EtheriaDB 图鉴"
+msgstr "EtheriaDB Database"
 
 msgid "不是游戏官方的工具，跟游戏公司没有关系。"
 msgstr ""

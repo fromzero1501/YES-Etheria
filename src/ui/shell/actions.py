@@ -156,7 +156,7 @@ def bring_game_to_front() -> bool:
 
 
 def game_running() -> bool:
-    """BrownDust II runs on this Windows session (not only on a 桌面分身)."""
+    """The game runs on this Windows session (not only on a 桌面分身)."""
     from src.utils.game_process import game_running as running
 
     found = running()

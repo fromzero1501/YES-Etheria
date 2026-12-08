@@ -4,7 +4,7 @@
 ok-script 的「正在启动，N 秒后超时」却一直不结束，倒数完只换成「加载中」，
 工具不按标题、不开跑，也没有报错。ok 的每一段等待都有上限，到时会报超时
 并关掉等待窗；一直不关，表示启动流程的某一步本身没有返回（是哪一步，要
-玩家的 ok-bd2.log 才能确定）。这里不猜是哪一步，对整个启动流程做三件事：
+玩家的 ok-etheria.log 才能确定）。这里不猜是哪一步，对整个启动流程做三件事：
 
 1. 每一步记进日志（「启动：等游戏视窗出现…」），慢的步骤记耗时。
 2. 看门狗：某一步超过它的上限还没结束，日志写下卡在哪一步和当时的调用
@@ -249,7 +249,7 @@ def _wrap_do_start(original):
             _runs[run.thread_ident] = run
         self._ok_etheria_start_run = run
         watchdog = threading.Thread(
-            target=_watch, args=(run,), name="ok-bd2-start-watchdog", daemon=True
+            target=_watch, args=(run,), name="ok-etheria-start-watchdog", daemon=True
         )
         watchdog.start()
         try:
@@ -440,7 +440,7 @@ def _game_ready() -> bool:
             logger.info(f"启动：看不出游戏是否连上（{exc}）")
             answer.append(False)
 
-    looker = threading.Thread(target=look, name="ok-bd2-start-ready", daemon=True)
+    looker = threading.Thread(target=look, name="ok-etheria-start-ready", daemon=True)
     looker.start()
     looker.join(READY_CHECK_SECONDS)
     return bool(answer and answer[0])
@@ -476,7 +476,7 @@ def _wrap_start(original):
             logger.info("启动：上一次启动还卡着，这次另外开始")
             self.starting = True
             threading.Thread(
-                target=self.do_start, args=(task, exit_after), name="ok-bd2-start", daemon=True
+                target=self.do_start, args=(task, exit_after), name="ok-etheria-start", daemon=True
             ).start()
             return
         return original(self, task, exit_after)

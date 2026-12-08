@@ -1,4 +1,4 @@
-// 桌面分身 (child session) viewer for bd2-auto.
+// 桌面分身 (child session) viewer for etheria-auto.
 //
 // Opens this Windows user's child session: a second, independent desktop with
 // its own mouse and keyboard, shown here in a window (1920x1080, scaled to
@@ -12,7 +12,7 @@
 // Sign-in: Windows' own sign-in box asks for the account password (a PIN
 // cannot sign in to the clone). Ticking its 「記住」 box keeps the password in
 // Windows Credential Manager (encrypted for this Windows user, target
-// bd2-auto/clone-desktop), and later opens sign in with it (Leo chose this,
+// etheria-auto/clone-desktop), and later opens sign in with it (Leo chose this,
 // 2026-10-03). A saved password that stops working is deleted. Nothing is
 // written anywhere else.
 //
@@ -32,7 +32,7 @@
 //   CloneDesktop.exe -check       exit code 0 when child sessions are enabled
 //   CloneDesktop.exe -enable      enable child sessions (needs Administrator)
 //   CloneDesktop.exe -disable     disable child sessions (needs Administrator)
-// Everything is logged to %LOCALAPPDATA%\bd2-auto\clone-desktop\viewer.log.
+// Everything is logged to %LOCALAPPDATA%\etheria-auto\clone-desktop\viewer.log.
 //
 // C# 5 only: it is compiled by the csc.exe that ships with .NET Framework 4.
 
@@ -149,7 +149,7 @@ static class Program
 
     const int CreduiwinGeneric = 0x1, CreduiwinCheckbox = 0x2, CredPackGenericCredentials = 0x4;
     const int CredTypeGeneric = 1, CredPersistLocalMachine = 2;
-    const string SavedTarget = "bd2-auto/clone-desktop";
+    const string SavedTarget = "etheria-auto/clone-desktop";
 
     [DllImport("wtsapi32.dll", SetLastError = true)]
     static extern bool WTSEnableChildSessions(bool enable);
@@ -191,7 +191,7 @@ static class Program
     const int MaxPasswordTries = 3;
 
     static readonly string dataDir = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "bd2-auto", "clone-desktop");
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "etheria-auto", "clone-desktop");
     static readonly string logPath = Path.Combine(dataDir, "viewer.log");
     // Read by the tool outside: "started", "running PID" or "failed WHY".
     static readonly string launchResultPath = Path.Combine(dataDir, "launch-result.txt");
@@ -576,7 +576,7 @@ static class Program
             {
                 Type = CredTypeGeneric,
                 TargetName = SavedTarget,
-                Comment = "bd2-auto 桌面分身的登入密碼",
+                Comment = "etheria-auto 桌面分身的登入密碼",
                 CredentialBlobSize = password.Length * 2,
                 CredentialBlob = blob,
                 Persist = CredPersistLocalMachine,
@@ -762,7 +762,7 @@ static class Program
         }
         Type type = Type.GetTypeFromProgID("Schedule.Service");
         if (type == null) return "failed 這台電腦沒有工作排程器";
-        string taskName = "bd2-auto-clone-desktop-launch-" + Guid.NewGuid().ToString("N");
+        string taskName = "etheria-auto-clone-desktop-launch-" + Guid.NewGuid().ToString("N");
         string user;
         using (var identity = System.Security.Principal.WindowsIdentity.GetCurrent())
             user = identity.Name;
@@ -770,7 +770,7 @@ static class Program
         scheduler.Connect();
         dynamic folder = scheduler.GetFolder("\\");
         dynamic task = scheduler.NewTask(0);
-        task.RegistrationInfo.Author = "bd2-auto";
+        task.RegistrationInfo.Author = "etheria-auto";
         task.RegistrationInfo.Description = "桌面分身：在分身裡打開工具（開完就刪）";
         task.Settings.Enabled = true;
         task.Settings.Hidden = true;
@@ -1102,7 +1102,7 @@ static class Program
         }
 
         bool firstInstance;
-        using (var single = new System.Threading.Mutex(true, "Local\\bd2-auto-clone-desktop", out firstInstance))
+        using (var single = new System.Threading.Mutex(true, "Local\\etheria-auto-clone-desktop", out firstInstance))
         {
             if (!firstInstance)
             {

@@ -32,7 +32,7 @@ class ParseLockedVersionsTest(unittest.TestCase):
     def test_skips_comments_and_keeps_markers(self):
         text = (
             "#\n"
-            "# via ok-bd2\n"
+            "# via ok-etheria\n"
             "certifi==2026.7.22 ; sys_platform == 'win32'\n"
             "    # via requests\n"
             "pywin32==311 ; sys_platform == 'win32'\n"

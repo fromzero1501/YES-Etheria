@@ -1,4 +1,4 @@
-# ok-bd2 重构记录（阶段一至阶段六）
+# ok-etheria 重构记录（阶段一至阶段六）
 
 本文档按用户要求记录 2026-08-10 至 2026-08-11 六次重构改动的**大纲、主要内容与思路**，用于后续管理与维护。
 每个阶段包含：目标与范围（大纲）、具体改动（主要内容）、设计动机（思路）、验证与审阅结论、
@@ -136,7 +136,7 @@
 ### 2.5 提交与备份
 
 - `6dc8b58`、`0656264` 与文档提交 `18294f6` 已推送至 `origin/main`。
-- 备份位于 `D:\ok-bd2-backups\ok-bd2-main-18294f6-20260810-211139\`。
+- 备份位于 `D:\ok-etheria-backups\ok-etheria-main-18294f6-20260810-211139\`。
 
 ---
 
@@ -226,7 +226,7 @@
 - 本阶段代码与测试已提交为 `22b7ae7 refactor(map-trade): 拆分 navigator/trader/collector
   大模块与采集状态机`（15 文件，+7163/−5859）；本文档提交为
   `6faa0fe docs(refactor): 补充三阶段重构大纲、主要内容与思路`；均未推送。
-- 备份位于 `D:\ok-bd2-backups\ok-bd2-main-<新提交哈希>-<时间戳>\`（含完整历史 bundle、
+- 备份位于 `D:\ok-etheria-backups\ok-etheria-main-<新提交哈希>-<时间戳>\`（含完整历史 bundle、
   HEAD 快照 zip、SHA256 与提交清单）。
 
 ---
@@ -314,7 +314,7 @@
 
 - 本阶段代码与测试已提交为 `aaf6a0a refactor(input): 统一输入与坐标模型并下沉PVP特殊页逻辑`；
   本文档单独提交（未推送）。
-- 备份位于 `D:\ok-bd2-backups\ok-bd2-main-<新提交哈希>-<时间戳>\`（含完整历史 bundle、
+- 备份位于 `D:\ok-etheria-backups\ok-etheria-main-<新提交哈希>-<时间戳>\`（含完整历史 bundle、
   HEAD 快照 zip、SHA256 与提交清单），具体路径与哈希以 AGENTS.md 当前计划区为准。
 
 ---
@@ -408,7 +408,7 @@
 ### 5.5 提交与备份
 
 - 本阶段代码与测试已提交为 `09d36ed`；本文档单独提交（未推送）。
-- 备份位于 `D:\ok-bd2-backups\ok-bd2-main-<新提交哈希>-<时间戳>\`
+- 备份位于 `D:\ok-etheria-backups\ok-etheria-main-<新提交哈希>-<时间戳>\`
   （含完整历史 bundle、HEAD 快照 zip、SHA256 与提交清单），具体路径与哈希
   以 AGENTS.md 当前计划区为准。
 

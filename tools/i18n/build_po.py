@@ -1,6 +1,6 @@
 """Build i18n/<lang>/LC_MESSAGES/ok.po + ok.mo from the workbooks in this folder.
 
-Game words come from souseha BD2DB (names.json, terms.md).  Needs polib and
+Game words come from souseha EtheriaDB (names.json, terms.md).  Needs polib and
 opencc.
 """
 
@@ -52,7 +52,7 @@ def write(lang, entries, merge_existing=False):
     else:
         po = polib.POFile()
         po.metadata = {
-            "Project-Id-Version": "ok-bd2 1.0",
+            "Project-Id-Version": "ok-etheria 1.0",
             "Language": lang,
             "MIME-Version": "1.0",
             "Content-Type": "text/plain; charset=UTF-8",

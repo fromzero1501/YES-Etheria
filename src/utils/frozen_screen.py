@@ -51,7 +51,7 @@ INEFFECTIVE_PRESSES = 3
 # 「有人電腦比較卡」: a slow PC or network keeps it up past FROZEN_SCREEN_SECONDS
 # without moving).  Such a still screen is waited for up to
 # LOADING_WORDS_SECONDS (Leo 2026-10-18 「黑畫面一樣30秒 第二個20秒」).
-# Not "BROWNDUST": the home announcement banner carries the logo too.
+# Not the game-logo word: the home announcement banner carries the logo too.
 # Leo 2026-10-20 「改成45秒」: the same cap as the black loading screen.
 LOADING_WORDS_SECONDS = LOADING_MAX_SECONDS
 # Presses reset the still count above (a press may still be working), so a

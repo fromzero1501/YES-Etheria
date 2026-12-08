@@ -745,7 +745,7 @@ def _is_game_process(hwnd) -> bool:
         import win32process
 
         _thread, pid = win32process.GetWindowThreadProcessId(hwnd)
-        return psutil.Process(pid).name().lower() == "browndust ii.exe"
+        return psutil.Process(pid).name().lower() == "gameue_cpp-win64-shipping.exe"
     except Exception:
         return False
 
@@ -875,7 +875,7 @@ def _keep_game_in_front() -> None:
             name = psutil.Process(pid).name()
         except Exception:
             pass
-        if name.lower() == "browndust2starter.exe":
+        if name.lower() == "etheria-starter.exe":
             return  # the game's launcher, e.g. while it updates
         seen = (name or pid, win32gui.GetWindowText(front))
         if _front_check.get("seen") != seen:

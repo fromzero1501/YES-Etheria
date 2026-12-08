@@ -8,7 +8,7 @@ from pathlib import Path
 
 PROHIBITED_IDENTITY = re.compile(r"(?:\bclaude\b|@anthropic\.com\b)", re.IGNORECASE)
 COAUTHOR_TRAILER = re.compile(r"^\s*co-authored-by:\s*(.+)$", re.IGNORECASE | re.MULTILINE)
-# bd2-auto-dev already holds commits from before this check was enforced, and
+# etheria-auto-dev already holds commits from before this check was enforced, and
 # its history is never rewritten.  Commits reachable from this one are left
 # alone; everything newer is still checked.
 CHECKED_AFTER = "a9b3f104dae154b02cf8175971965d589ee440c3"

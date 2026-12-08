@@ -67,7 +67,7 @@ class AsciiPathTest(unittest.TestCase):
         self.assertTrue(all(entry.isascii() for entry in path))
 
     def test_source_checkout_links_what_tool_and_python_share(self):
-        checkout = _path("Users", "张三", "code", "bd2-auto")
+        checkout = _path("Users", "张三", "code", "etheria-auto")
         argv, path, moved, asked, _exe = self._run(
             _under(checkout, "main.py"), _under(checkout, ".venv"), cwd=checkout
         )

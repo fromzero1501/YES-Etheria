@@ -1,4 +1,4 @@
-"""Persisted next-run scheduler (ALAS/NKAS 式调度内核的 ok-bd2 移植).
+"""Persisted next-run scheduler (ALAS/NKAS 式调度内核的 ok-etheria 移植).
 
 每个受调度任务在 ``configs/task_schedule.json`` 中持久化一个"下次运行时间"
 （``next_run``），对应 ALAS/NKAS 中每个任务的 ``Scheduler.NextRun``：

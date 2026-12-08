@@ -1,7 +1,7 @@
 """关于: version and app update, a short notice, and the projects we thank.
 
 Replaces ok's old About page (Leo, 2026-10-05): its links all pointed to
-the upstream ok-bd2 and its "other projects" grid listed unrelated games.
+the upstream template and its "other projects" grid listed unrelated games.
 The update controls are ok's own ``UpdateCard``, moved here from the old
 page so the launcher's update check, badge and restart keep working; it only
 exists in installs made by the PyAppify launcher, not in a source checkout.
@@ -50,11 +50,6 @@ NOTICE = (
     "自动操作有帐号风险，请了解后自己决定要不要用。",
 )
 
-SOUSEHA = "https://browndust2-db.souseha.com/"
-# souseha's page for each UI language (checked 2026-10-05).
-SOUSEHA_PATHS = {"zh_TW": "tw", "zh_HK": "tw", "zh": "cn", "en": "en", "ja": "ja", "ko": "ko"}
-
-
 @dataclass(frozen=True)
 class Credit:
     name: str
@@ -67,7 +62,6 @@ class Credit:
 # THIRD_PARTY_NOTICES.md checked 2026-10-05).  Names stay as their authors
 # write them; ``what`` follows the UI language.
 CREDITS = (
-    Credit("ok-bd2", "GodRaymond233", "这个工具的起点", "https://github.com/GodRaymond233/ok-bd2"),
     Credit(
         "ok-script", "ok-oldking", "底层框架和一键更新", "https://github.com/ok-oldking/ok-script"
     ),
@@ -83,8 +77,6 @@ CREDITS = (
     Credit(
         "ChildStream", "mattxslv", "桌面分身的画面窗口", "https://github.com/mattxslv/childstream"
     ),
-    Credit("MaaBD2", "JZPPP", "跑图路线的想法", "https://github.com/JZPPP/MaaBD2"),
-    Credit("BD2DB 图鉴", "souseha", "游戏名称、角色和装备资料", SOUSEHA),
     Credit(
         "跑商售卖物品表",
         "時樂淵 · bilibili",
@@ -113,17 +105,7 @@ def _locale() -> str:
         return ""
 
 
-def souseha_url(locale_name: str | None = None) -> str:
-    name = _locale() if locale_name is None else locale_name
-    for prefix in (name, name.split("_")[0]):
-        if prefix in SOUSEHA_PATHS:
-            return f"{SOUSEHA}{SOUSEHA_PATHS[prefix]}/"
-    return SOUSEHA
-
-
 def open_url(url: str) -> None:
-    if url == SOUSEHA:
-        url = souseha_url()
     QDesktopServices.openUrl(QUrl(url))
 
 

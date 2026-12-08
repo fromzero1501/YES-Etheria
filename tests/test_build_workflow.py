@@ -45,7 +45,7 @@ class BuildWorkflowTest(unittest.TestCase):
     def test_launcher_reuse_is_guarded_by_launcher_inputs(self):
         self.assertIn("Find reusable launcher", self.workflow)
         self.assertIn("scripts/prepare_pyappify_launcher.ps1", self.workflow)
-        self.assertIn("yes-bd2-win32.zip", self.workflow)
+        self.assertIn("yes-etheria-win32.zip", self.workflow)
         self.assertIn("restore_pyappify_launcher.ps1", self.workflow)
 
     def test_required_workflow_scripts_are_packaged(self):
@@ -79,8 +79,8 @@ class BuildWorkflowTest(unittest.TestCase):
             '@("pip", "check", "--python", $pythonExecutable)',
             self.run_checks_script,
         )
-        self.assertIn('"ok-bd2-ruff-cache"', self.run_checks_script)
-        self.assertIn('"ok-bd2-pycache"', self.run_checks_script)
+        self.assertIn('"ok-etheria-ruff-cache"', self.run_checks_script)
+        self.assertIn('"ok-etheria-pycache"', self.run_checks_script)
         self.assertNotIn("exit 0", self.run_checks_script)
 
     def test_test_workflow_checks_complete_commit_attribution(self):

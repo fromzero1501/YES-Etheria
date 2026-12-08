@@ -23,7 +23,7 @@ class AboutTabLayoutTest(unittest.TestCase):
     def test_share_button_copies_after_layout_replacement(self):
         card = VersionCard(
             {"links": {"default": {"share": "https://example.com/share"}}},
-            FluentIcon.INFO, "ok-bd2", "v1.2.4", False,
+            FluentIcon.INFO, "ok-etheria", "v1.2.4", False,
         )
         self.addCleanup(card.deleteLater)
         button = card.findChild(LinksBar).share_button

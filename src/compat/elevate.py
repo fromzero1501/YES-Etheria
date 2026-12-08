@@ -3,7 +3,7 @@
 ok-script refuses to start the PC game without Administrator and shows
 「PC 版需要管理员权限，请以管理员权限重新启动此应用程序！」; Leo (2026-10-03)
 chose one Windows confirmation per launch instead of that dialog.  The game
-itself does not need it (BrownDust II.exe and the Starter are asInvoker), but
+itself does not need it (the game and its launcher are asInvoker), but
 a game started by an elevated tool runs elevated and then only an elevated
 tool can send it input.
 

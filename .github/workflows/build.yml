@@ -148,7 +148,7 @@ jobs:
         uses: ok-oldking/partial-sync-repo@bbd55c1dffbcc1292a12295d949e7807b35ea93e
         with:
           repos: |
-            https://fromzero1501:${{ secrets.OK_GH }}@github.com/fromzero1501/YES-BD2-update.git
+            https://fromzero1501:${{ secrets.OK_GH }}@github.com/fromzero1501/YES-Etheria-update.git
           sync_list: "deploy.txt"
           tag: ${{ github.ref_name }}
           gitignore_file: ".update_repo_gitignore"
@@ -187,7 +187,7 @@ jobs:
             --repo $env:GITHUB_REPOSITORY `
             --json assets `
             --jq '.assets[].name' 2>$null)
-          if ($LASTEXITCODE -ne 0 -or $assetNames -notcontains "yes-bd2-win32.zip") {
+          if ($LASTEXITCODE -ne 0 -or $assetNames -notcontains "yes-etheria-win32.zip") {
             "reuse_tag=" >> $env:GITHUB_OUTPUT
             Write-Host "Release $previousTag has no reusable launcher asset; the launcher will be compiled."
             exit 0
@@ -233,7 +233,7 @@ jobs:
           $required = @(
             "pyappify_dist/yes-etheria-win32-Full-setup.exe",
             "pyappify_dist/yes-etheria-win32-online-setup.exe",
-            "pyappify_dist/yes-bd2-win32.zip",
+            "pyappify_dist/yes-etheria-win32.zip",
             "pyappify_dist/win32_sha256.txt"
           )
           foreach ($path in $required) {
@@ -280,7 +280,7 @@ jobs:
             asset_paths: |
               pyappify_dist/yes-etheria-win32-Full-setup.exe
               pyappify_dist/yes-etheria-win32-online-setup.exe
-              pyappify_dist/yes-bd2-win32.zip
+              pyappify_dist/yes-etheria-win32.zip
               pyappify_dist/win32_sha256.txt
     env:
       GH_TOKEN: ${{ github.token }}
@@ -345,7 +345,7 @@ jobs:
           $required = @(
             "pyappify_dist/yes-etheria-win32-Full-setup.exe",
             "pyappify_dist/yes-etheria-win32-online-setup.exe",
-            "pyappify_dist/yes-bd2-win32.zip",
+            "pyappify_dist/yes-etheria-win32.zip",
             "pyappify_dist/win32_sha256.txt"
           )
           foreach ($path in $required) {

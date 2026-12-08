@@ -23,7 +23,7 @@ from src.utils.wait_limits import LOADING_MAX_SECONDS
 
 REPO = Path(__file__).resolve().parents[2]
 SETUP_SCRIPT = REPO / "tools" / "clone_desktop" / "setup.ps1"
-DATA_DIR = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "bd2-auto" / "clone-desktop"
+DATA_DIR = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "etheria-auto" / "clone-desktop"
 VIEWER = DATA_DIR / "CloneDesktop.exe"
 # Written by the viewer: "started", "running PID" or "failed WHY".
 LAUNCH_RESULT = DATA_DIR / "launch-result.txt"
@@ -280,7 +280,7 @@ def sign_in_account() -> str | None:
 
 
 # The viewer's saved sign-in (CloneDesktop.cs SavedTarget, generic credential).
-SAVED_SIGN_IN_TARGET = "bd2-auto/clone-desktop"
+SAVED_SIGN_IN_TARGET = "etheria-auto/clone-desktop"
 
 
 def saved_sign_in() -> bool:
@@ -389,7 +389,7 @@ def child_session_id() -> int | None:
     return session.value if session.value not in (0, 0xFFFFFFFF) else None
 
 
-GAME_NAMES = {"browndust ii.exe"}
+GAME_NAMES = {"gameue_cpp-win64-shipping.exe"}
 # Signing the clone out is the clone closing, not stuck: live 4K 2026-10-28,
 # `logoff` at 20:39:23.2 and 「Session logoff succeeded」 at 20:39:44.1 (20.9 s)
 # with the game and the tool in it.  The 20 s wait gave up 0.9 s before the
@@ -865,8 +865,8 @@ def reload_config(config) -> bool:
 KEEP_NAMES = {
     "python.exe",
     "pythonw.exe",
-    "browndust ii.exe",
-    "browndust2starter.exe",
+    "gameue_cpp-win64-shipping.exe",
+    "etheria-starter.exe",
     "explorer.exe",
     "conhost.exe",
     "cmd.exe",

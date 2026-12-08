@@ -130,8 +130,8 @@
 | 상황 | 해결 방법 |
 |---|---|
 | 로그인 실패, 비밀번호가 틀림 | PIN이 아니라 계정 비밀번호 입력. Microsoft 계정은 Microsoft 비밀번호. Windows Hello만 허용이면 먼저 '대신 끄기' |
-| '516' 또는 '서버에 대한 원격 액세스를 사용할 수 없음 / 원격 컴퓨터가 꺼져 있음' | 분신에 연결하지 못한 것이며 비밀번호 문제가 아닙니다. 순서대로: 도구를 다시 열고 다시 누르기 → PC 재시작 후 다시 시도(설정 직후에는 자주 필요) → 최적화·경량화 도구나 RDP Wrapper를 쓴 PC에서는 안 될 수 있습니다. 그래도 안 되면 `%LOCALAPPDATA%\bd2-auto\clone-desktop\viewer.log`을 첨부해 [Issues](https://github.com/fromzero1501/YES-Etheria/issues)에 알려 주세요 |
-| 분신 프로그램이 사라짐 | 백신이 삭제했을 수 있습니다: `%LOCALAPPDATA%\bd2-auto\clone-desktop`을 신뢰 목록에 추가하고 다시 '처음 설정' |
+| '516' 또는 '서버에 대한 원격 액세스를 사용할 수 없음 / 원격 컴퓨터가 꺼져 있음' | 분신에 연결하지 못한 것이며 비밀번호 문제가 아닙니다. 순서대로: 도구를 다시 열고 다시 누르기 → PC 재시작 후 다시 시도(설정 직후에는 자주 필요) → 최적화·경량화 도구나 RDP Wrapper를 쓴 PC에서는 안 될 수 있습니다. 그래도 안 되면 `%LOCALAPPDATA%\etheria-auto\clone-desktop\viewer.log`을 첨부해 [Issues](https://github.com/fromzero1501/YES-Etheria/issues)에 알려 주세요 |
+| 분신 프로그램이 사라짐 | 백신이 삭제했을 수 있습니다: `%LOCALAPPDATA%\etheria-auto\clone-desktop`을 신뢰 목록에 추가하고 다시 '처음 설정' |
 | PC가 종료되지 않음 | 먼저 X로 분신 창을 닫거나, 작업 관리자 → '사용자'에서 프로세스가 적은 같은 이름의 사용자를 로그아웃 |
 
 </details>
@@ -143,7 +143,7 @@
 | `yes-etheria-win32-online-setup.exe` | **이 파일을 고르세요**. 약 5 MB, 나머지는 설치 중에 내려받으며 보통 더 빠름 |
 | `yes-etheria-win32-Full-setup.exe` | 오프라인용 전체 설치 파일, 용량이 큼. 설치 중에 인터넷을 쓸 수 없을 때만 |
 
-GitHub가 자동으로 붙이는 `Source code` 압축 파일과 `yes-bd2-win32.zip`은 설치 파일이 아니므로 받지 않아도 됩니다.
+GitHub가 자동으로 붙이는 `Source code` 압축 파일과 `yes-etheria-win32.zip`은 설치 파일이 아니므로 받지 않아도 됩니다.
 
 <details>
 <summary><b>소스로 실행(개발자용)</b></summary>
@@ -161,8 +161,8 @@ py -3.12 -m venv .venv
 게임이 기본 위치에 없으면 실행 전에 다음을 설정합니다.
 
 ```powershell
-$env:OK_Etheria_LAUNCHER_PATH = "C:\Path\To\Browndust2Starter.exe"
-$env:OK_Etheria_GAME_PATH = "D:\Path\To\BrownDust II.exe"
+$env:OK_Etheria_LAUNCHER_PATH = "C:\Path\To\gameue_cpp-win64-shipping.exe"
+$env:OK_Etheria_GAME_PATH = "D:\Path\To\gameue_cpp-win64-shipping.exe"
 ```
 
 의존성은 `pyproject.toml`과 `uv.lock`이 기준이며, `requirements*.txt`는 uv로 내보낸 파일이니 직접 수정하지 마세요.
@@ -178,15 +178,13 @@ $env:OK_Etheria_GAME_PATH = "D:\Path\To\BrownDust II.exe"
 
 ## 감사의 말
 
-YES-Etheria는 [GodRaymond233/ok-bd2](https://github.com/GodRaymond233/ok-bd2)를 바탕으로 만들었고, 프레임워크와 원클릭 업데이트는 [ok-script](https://github.com/ok-oldking/ok-script)에서 왔습니다. 다음 분들께도 감사드립니다.
+YES-Etheria는 [GodRaymond233/ok-etheria](https://github.com/GodRaymond233/ok-etheria)를 바탕으로 만들었고, 프레임워크와 원클릭 업데이트는 [ok-script](https://github.com/ok-oldking/ok-script)에서 왔습니다. 다음 분들께도 감사드립니다.
 
-- [BD2DB](https://browndust2-db.souseha.com/): 게임 내 명칭과 데이터
 - bilibili의 [時樂淵](https://space.bilibili.com/14949646)님: 교역 파밍 판매표
 - [BetterGI](https://github.com/babalae/better-genshin-impact), [ChildStream](https://github.com/mattxslv/childstream): 분신 데스크톱 방식과 화면 창
-- [JZPPP/MaaBD2](https://github.com/JZPPP/MaaBD2): 맵 채집 경로 참고
 
 도구의 "정보" 페이지에 모든 감사의 말이 있습니다. 서드파티 의존성과 소재는 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)를 참고하세요.
 
 ## 라이선스
 
-코드는 [GPL-3.0](LICENSE)(ok-bd2와 동일)으로 공개합니다. 게임 이름, 스크린샷, 아이콘, UI 소재의 권리는 각 권리자에게 있습니다.
+코드는 [GPL-3.0](LICENSE)(ok-etheria와 동일)으로 공개합니다. 게임 이름, 스크린샷, 아이콘, UI 소재의 권리는 각 권리자에게 있습니다.

@@ -1,4 +1,4 @@
-"""Refresh src/tasks/fiend_hunt/data/characters.json from souseha's BD2DB.
+"""Refresh src/tasks/fiend_hunt/data/characters.json from souseha's EtheriaDB.
 
     python tools/fetch_souseha_characters.py
 
@@ -82,7 +82,7 @@ console.log(JSON.stringify({
 
 
 def get_bytes(url: str) -> bytes:
-    request = urllib.request.Request(url, headers={"User-Agent": "bd2-auto character snapshot"})
+    request = urllib.request.Request(url, headers={"User-Agent": "etheria-auto character snapshot"})
     with urllib.request.urlopen(request, timeout=60) as response:
         return response.read()
 

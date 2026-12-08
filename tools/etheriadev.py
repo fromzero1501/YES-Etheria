@@ -36,7 +36,7 @@ import win32ui
 
 REF_W, REF_H = 1920, 1080
 OUT_DIR = Path(__file__).resolve().parents[1] / ".local-dev" / "shots"
-GAME_EXE = "BrownDust II.exe"
+GAME_EXE = "gameue_cpp-win64-shipping.exe"
 HWND_CLASS = "UnityWndClass"
 
 # Per-monitor aware (as ok-script is): with only system awareness a game on
@@ -65,7 +65,7 @@ def find_hwnd() -> int:
 
     win32gui.EnumWindows(visit, None)
     if not found:
-        raise SystemExit("找不到 BrownDust II 視窗")
+        raise SystemExit("找不到伊瑟視窗")
     return found[0]
 
 

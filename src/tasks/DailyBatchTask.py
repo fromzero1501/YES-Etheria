@@ -380,7 +380,7 @@ class ChildBatchTask(BaseTask):
         login_task = self.executor.get_task_by_class(AutoLoginTask)
         if login_task is None or getattr(login_task, "_state", "") not in (
             "waiting",
-            "browndustx",  # also set by a pixel-only hit on dark in-game frames
+            "etheriax",  # also set by a pixel-only hit on dark in-game frames
         ):
             # A confirm/update/download step already seen: let login finish.
             return False

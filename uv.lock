@@ -162,7 +162,7 @@ wheels = [
 ]
 
 [[package]]
-name = "ok-bd2"
+name = "ok-etheria"
 version = "0.5.0"
 source = { virtual = "." }
 dependencies = [

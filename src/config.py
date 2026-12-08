@@ -135,7 +135,7 @@ config = {
         "check_hdr": False,
         "force_no_hdr": False,
         "require_bg": True,
-        # 伊瑟由玩家自己启动；不要去调 Etheria 的 Neowiz 启动器。
+        # 伊瑟由玩家自己启动；不要去调游戏的启动器。
         "start_exe": False,
     },
     "start_timeout": 180,  # the player sets it: src/utils/wait_settings.py

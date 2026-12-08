@@ -8,7 +8,7 @@ before any task compares it (BaseEtheriaTask.fix_texts):
    own auto_simplify is not used (src/config.py).
 2. Where the two clients use different words for the same thing (繁中 搜索 =
    简中 探查, 故事遊戲卡帶 = 剧情游戏卡带), the 繁中 word becomes the 简中 one.
-   The table is assets/game_text/zh_tw.json: game names from souseha BD2DB
+   The table is assets/game_text/zh_tw.json: game names from souseha EtheriaDB
    (tools/i18n/build_tw_game_text.py) plus UI words read off the 繁中 client.
 
 Step 2 runs only on text that is clearly 繁中: a box with traditional

@@ -63,7 +63,7 @@ class DebugProfileTest(unittest.TestCase):
         config = {
             "debug": False,
             "version": "0.1.1",
-            "gui_title": "ok-bd2",
+            "gui_title": "ok-etheria",
             "my_app": ["src.globals", "Globals"],
         }
 
@@ -73,7 +73,7 @@ class DebugProfileTest(unittest.TestCase):
         )
         self.assertTrue(config["debug"])
         self.assertEqual("0.1.22", config["version"])
-        self.assertEqual("ok-bd2 0.1.22 开发版", config["debug_window_title"])
+        self.assertEqual("ok-etheria 0.1.22 开发版", config["debug_window_title"])
         self.assertEqual(["src.debug_profile", "DebugGlobals"], config["my_app"])
 
     def test_debug_globals_overrides_ok_script_debug_suffix_title(self):
@@ -85,12 +85,12 @@ class DebugProfileTest(unittest.TestCase):
             patch.object(Globals, "on_show_main_window"),
             patch(
                 "ok.og.config",
-                {"debug_window_title": "ok-bd2 0.1.22 开发版"},
+                {"debug_window_title": "ok-etheria 0.1.22 开发版"},
             ),
         ):
             DebugGlobals.on_show_main_window(debug_globals, main_window)
 
-        self.assertEqual(["ok-bd2 0.1.22 开发版"], titles)
+        self.assertEqual(["ok-etheria 0.1.22 开发版"], titles)
 
 
 if __name__ == "__main__":

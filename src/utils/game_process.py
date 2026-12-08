@@ -40,7 +40,7 @@ def _game_processes() -> list | None:
 
 
 def game_running() -> bool | None:
-    """BrownDust II runs on this Windows session (not only on a 桌面分身).
+    """The game runs on this Windows session (not only on a 桌面分身).
 
     None when it cannot tell (no psutil, not Windows).
     """
@@ -70,7 +70,7 @@ def _press_alt_f4(pids: set[int]) -> int:
 
 
 def close_game(wait: float = CLOSE_WAIT_SECONDS) -> bool:
-    """Close BrownDust II on this Windows session with Alt+F4; True once it is gone.
+    """Close the game on this Windows session with Alt+F4; True once it is gone.
 
     Leo 2026-10-20 「關閉就alt+f4就好」: the game is never ended by force; one
     that is still open after ``wait`` (a dialog of its own, say) is left as it

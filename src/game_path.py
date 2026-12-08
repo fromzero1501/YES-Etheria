@@ -38,10 +38,10 @@ GAME_VERSION_PATHS_KEY = "paths"
 GAME_VERSION_IDS = ("10000001", "10000002")
 # 「點我下載安裝檔」 on the 独立客户端 card opens the Starter installer bundled with
 # the tool (Leo 2026-12-03 「先把那個4mb安裝檔內置進去 而不是跳到官網」:
-# BD2StarterSetup.exe, 4,195,880 bytes, signed by NeoWiz Corporation, sha256
+# EtheriaStarterSetup.exe, 4,195,880 bytes, signed by NeoWiz Corporation, sha256
 # 8a0ac9af…1ddb); the official site only when that file is missing or will
 # not open.
-LIBERATED_INSTALLER = Path(__file__).resolve().parents[1] / "assets" / "installers" / "BD2StarterSetup.exe"
+LIBERATED_INSTALLER = Path(__file__).resolve().parents[1] / "assets" / "installers" / "EtheriaStarterSetup.exe"
 LIBERATED_DOWNLOAD_URL = "https://www.browndust2.com/"
 
 REGISTRY_MATCH_TOKENS = ("browndust", "brown dust", "neowiz")
@@ -245,7 +245,7 @@ def get_launch_game_id(env: dict[str, str] | None = None) -> str:
     """Return the game id the Starter has registered for this user.
 
     The Starter keys each install under HKCU by a numeric service id. The id is
-    opaque to ok-bd2; launching an unregistered game id makes the Starter show
+    opaque to ok-etheria; launching an unregistered game id makes the Starter show
     its install wizard.  With two copies installed (原版 and 独立客户端, 2026-12-03)
     the one the player picked in 设置 is opened.
     """

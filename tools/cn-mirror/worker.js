@@ -5,13 +5,13 @@
  * so players whose network can't reach github.com can still install and
  * update.  Everything else answers 403: this is not a general GitHub proxy.
  *
- *   https://<this-domain>/fromzero1501/YES-BD2-update.git/...   git fetch / clone (read only)
+ *   https://<this-domain>/fromzero1501/YES-Etheria-update.git/...   git fetch / clone (read only)
  *   https://<this-domain>/fromzero1501/YES-Etheria/releases/download/<tag>/<file>
  *   https://<this-domain>/healthz                             "ok"
  */
 
 const OWNER = "fromzero1501";
-const GIT_REPOS = new Set(["YES-BD2-update", "YES-Etheria"]);
+const GIT_REPOS = new Set(["YES-Etheria-update", "YES-Etheria"]);
 const RELEASE_REPOS = new Set(["YES-Etheria"]);
 
 // /<owner>/<repo>[.git]/info/refs  or  /<owner>/<repo>[.git]/git-upload-pack

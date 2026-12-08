@@ -3,7 +3,7 @@
 User rule (2026-09-26): keep only UR exclusive gear of 5★ characters; every
 R and SR item, and UR exclusive gear of 3★/4★ characters, is junk.  Owner
 stars come from assets/gear/exclusive_gear.json (built from the community
-database browndust2-db.souseha.com: exclusive item -> character -> star).
+bundled reference table: exclusive item -> character -> star).
 
 Only gear carrying the new-item badge is considered.  Anything uncertain is
 kept: rarity OCR and label colour must agree, a UR not found in the table is

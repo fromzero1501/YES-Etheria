@@ -13,7 +13,7 @@ from PySide6.QtCore import QObject, Signal
 from PySide6.QtWidgets import QApplication, QWidget
 
 from src.ui.shell import about_page, update_notes
-from src.ui.shell.about_page import CREDITS, NOTICE, AboutPage, souseha_url
+from src.ui.shell.about_page import CREDITS, NOTICE, AboutPage
 from src.ui.shell.widgets import Text
 
 CATALOG_ROOT = Path(__file__).resolve().parents[1] / "i18n"
@@ -66,26 +66,18 @@ class AboutPageTest(unittest.TestCase):
         cls.app = QApplication.instance() or QApplication([])
 
     def test_credits_name_what_the_tool_uses(self):
-        # Leo (2026-10-05): BetterGI, souseha's 图鉴 and 時樂淵's 跑商 sheet.
+        # Leo (2026-10-05): BetterGI and 時樂淵's 跑商 sheet.
         names = {credit.name for credit in CREDITS}
-        for name in ("ok-bd2", "ok-script", "BetterGI", "ChildStream", "MaaBD2", "BD2DB 图鉴"):
+        for name in ("ok-script", "BetterGI", "ChildStream"):
             self.assertIn(name, names)
         sheet = next(credit for credit in CREDITS if credit.name == "跑商售卖物品表")
         self.assertIn("時樂淵", sheet.who)
         self.assertEqual(sheet.url, "https://space.bilibili.com/14949646")
 
-    def test_souseha_opens_in_the_ui_language(self):
-        self.assertEqual(souseha_url("zh_TW"), "https://browndust2-db.souseha.com/tw/")
-        self.assertEqual(souseha_url("zh_CN"), "https://browndust2-db.souseha.com/cn/")
-        self.assertEqual(souseha_url("en_US"), "https://browndust2-db.souseha.com/en/")
-        self.assertEqual(souseha_url("ja_JP"), "https://browndust2-db.souseha.com/ja/")
-        self.assertEqual(souseha_url("ko_KR"), "https://browndust2-db.souseha.com/ko/")
-        self.assertEqual(souseha_url("fr_FR"), "https://browndust2-db.souseha.com/")
-
     def test_notice_and_credits_follow_every_language(self):
         texts = list(NOTICE) + [credit.what for credit in CREDITS]
         texts += ["关于", "版本、更新和致谢", "使用须知", "致谢（参考或使用了这些项目）"]
-        texts += ["BD2DB 图鉴", "跑商售卖物品表", "思源黑体 Noto Sans", "版本 {version}"]
+        texts += ["跑商售卖物品表", "思源黑体 Noto Sans", "版本 {version}"]
         texts += ["切换版本", "包含测试版", "检查更新", "Etheria 自动日常"]
         for language in ("en_US", "ja_JP", "ko_KR"):
             catalog = gettext.translation("ok", CATALOG_ROOT, languages=[language])

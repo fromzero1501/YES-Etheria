@@ -1,4 +1,3 @@
-# Etheria term table (source: souseha BD2DB, https://browndust2-db.souseha.com, its en/ja/ko pages)
 
 Use these EXACTLY whenever the Chinese term (or its short form) appears in a sentence.
 Game item / cartridge / dish / character names are in names.json (CN -> en/ja/ko); use those exactly too.
@@ -45,7 +44,5 @@ Game item / cartridge / dish / character names are in names.json (CN -> en/ja/ko
 | 梦幻广场 (= 奇幻广场) | Fantasia Square | ファンタジア・スクエア | 판타지아 스퀘어 | |
 | 活动 | Event | イベント | 이벤트 | |
 | 收藏 (shop favourites) | Favorite | お気に入り | 즐겨찾기 | |
-| 鲜血鸡尾酒 / 鸡尾酒 | — | — | — | NOT on souseha; see below |
 
-## Not on souseha (choose a natural in-game-style word, keep it consistent, and LIST each choice in your "not_on_souseha" output)
 小屋 (player house), 常客 / 常客圣石, 鲜血鸡尾酒 / 免费鸡尾酒, 经营管理, 圣石洞穴, 史莱姆, 签到, 人气, AP / 活动AP, 每日任务 / 每周任务 (quests), 邮箱 / 普通邮箱 / 商品邮箱 (in-game mailbox, NOT email), 爛装 (the tool's own word: junk gear to dismantle), 快速战斗, 普通战斗 / 挑战战斗, 扫荡, 第一章商人 / 无聊收集狂大叔, 一键收菜, 女神像 / 许愿, 快速切换页.

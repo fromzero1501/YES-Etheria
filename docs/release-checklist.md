@@ -1,6 +1,6 @@
 # Release checklist
 
-Use this checklist before publishing `ok-bd2` to GitHub.
+Use this checklist before publishing `ok-etheria` to GitHub.
 
 For one-time PyAppify/GitHub Actions/CNB setup, see
 `docs/release-setup-guide.zh-CN.md`.

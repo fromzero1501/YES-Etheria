@@ -26,7 +26,7 @@ from pathlib import Path
 # The upload station is not set up yet (Leo 2026-11-05 「上傳站下次再做了」).
 # While URL is empty the report page's buttons work as before: no network,
 # no code, the old note.  Set URL = STATION_URL once the station runs.
-STATION_URL = "https://report.yesbd2.cc.cd/upload"
+STATION_URL = "https://report.yesetheria.cc.cd/upload"
 URL = ""
 TIMEOUT = 30  # s; the player waits on it before the picture is copied
 # The upload station takes at most this much; the summary picture is left

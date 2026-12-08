@@ -43,9 +43,9 @@ class LauncherVersionTest(unittest.TestCase):
 
     def test_pinned_to_our_own_release(self):
         # Never "latest": the update repository is filled before a release's
-        # assets go up.  Never the upstream zip (points installs at ok-bd2).
+        # assets go up.  Never the upstream zip (points installs at ok-etheria).
         self.assertEqual(
-            "https://github.com/fromzero1501/YES-Etheria/releases/download/v0.2.1/yes-bd2-win32.zip",
+            "https://github.com/fromzero1501/YES-Etheria/releases/download/v0.2.1/yes-etheria-win32.zip",
             launcher_zip_url(),
         )
         self.assertRegex(LAUNCHER_SHA256, r"^[0-9a-f]{64}$")
@@ -151,12 +151,12 @@ class SwapTest(unittest.TestCase):
         self.assertEqual(b"zip", launcher_swap.download(url, opener=opener, sleep=lambda _: None))
         self.assertEqual(relay, opener.call_args.args[0])
         self.assertEqual(
-            launcher_swap.UPDATE_RELAY + "/fromzero1501/YES-Etheria/releases/download/v0.2.1/yes-bd2-win32.zip",
+            launcher_swap.UPDATE_RELAY + "/fromzero1501/YES-Etheria/releases/download/v0.2.1/yes-etheria-win32.zip",
             relay,
         )
 
     def test_only_github_addresses_go_through_the_relay(self):
-        self.assertIsNone(launcher_swap.relay_url("https://example.com/yes-bd2-win32.zip"))
+        self.assertIsNone(launcher_swap.relay_url("https://example.com/yes-etheria-win32.zip"))
 
     def test_relay_matches_the_launcher(self):
         script = Path(__file__).resolve().parents[1] / "scripts" / "prepare_pyappify_launcher.ps1"

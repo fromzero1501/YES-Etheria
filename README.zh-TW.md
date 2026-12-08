@@ -128,8 +128,8 @@
 | 狀況 | 怎麼辦 |
 |---|---|
 | 登入失敗、密碼不對 | 打帳號密碼不是 PIN；Microsoft 帳號要打微軟帳號密碼；只允許 Windows Hello 的話先按「幫我關掉」 |
-| 出現「516」或「未啟用對伺服器的遠端存取／遠端電腦已關閉」 | 這是連不上分身，不是密碼問題。依序試：重開工具再按一次 → 重新開機再試（剛設定完常要重開機）→ 用過系統優化／精簡工具或裝過 RDP Wrapper 的電腦可能不能用。還不行請到 [Issues](https://github.com/fromzero1501/YES-Etheria/issues) 附上 `%LOCALAPPDATA%\bd2-auto\clone-desktop\viewer.log` |
-| 分身程式不見了 | 防毒軟體（例如 360、火絨）可能刪掉了：把 `%LOCALAPPDATA%\bd2-auto\clone-desktop` 設為信任，再按「第一次設定」 |
+| 出現「516」或「未啟用對伺服器的遠端存取／遠端電腦已關閉」 | 這是連不上分身，不是密碼問題。依序試：重開工具再按一次 → 重新開機再試（剛設定完常要重開機）→ 用過系統優化／精簡工具或裝過 RDP Wrapper 的電腦可能不能用。還不行請到 [Issues](https://github.com/fromzero1501/YES-Etheria/issues) 附上 `%LOCALAPPDATA%\etheria-auto\clone-desktop\viewer.log` |
+| 分身程式不見了 | 防毒軟體（例如 360、火絨）可能刪掉了：把 `%LOCALAPPDATA%\etheria-auto\clone-desktop` 設為信任，再按「第一次設定」 |
 | 電腦關不了機 | 先按 X 關掉分身視窗；或在工作管理員 →「使用者」裡登出處理程序較少的同名使用者 |
 
 </details>
@@ -141,7 +141,7 @@
 | `yes-etheria-win32-online-setup.exe` | **選這個**。約 5 MB，安裝時再連網下載其餘部分，通常比較快 |
 | `yes-etheria-win32-Full-setup.exe` | 完整離線安裝包，檔案很大；安裝時不能連網才用 |
 
-GitHub 自動附的 `Source code` 壓縮包和 `yes-bd2-win32.zip` 不是安裝包，一般玩家不用下載。
+GitHub 自動附的 `Source code` 壓縮包和 `yes-etheria-win32.zip` 不是安裝包，一般玩家不用下載。
 
 <details>
 <summary><b>從原始碼執行（開發者）</b></summary>
@@ -159,8 +159,8 @@ py -3.12 -m venv .venv
 遊戲不在預設位置時，啟動前先設定：
 
 ```powershell
-$env:OK_Etheria_LAUNCHER_PATH = "C:\Path\To\Browndust2Starter.exe"
-$env:OK_Etheria_GAME_PATH = "D:\Path\To\BrownDust II.exe"
+$env:OK_Etheria_LAUNCHER_PATH = "C:\Path\To\gameue_cpp-win64-shipping.exe"
+$env:OK_Etheria_GAME_PATH = "D:\Path\To\gameue_cpp-win64-shipping.exe"
 ```
 
 依賴以 `pyproject.toml` 和 `uv.lock` 為準，`requirements*.txt` 由 uv 匯出，不要手改。
@@ -176,15 +176,13 @@ $env:OK_Etheria_GAME_PATH = "D:\Path\To\BrownDust II.exe"
 
 ## 致謝
 
-YES-Etheria 基於 [GodRaymond233/ok-bd2](https://github.com/GodRaymond233/ok-bd2) 製作，框架和一鍵更新來自 [ok-script](https://github.com/ok-oldking/ok-script)。也謝謝：
+YES-Etheria 基於 [GodRaymond233/ok-etheria](https://github.com/GodRaymond233/ok-etheria) 製作，框架和一鍵更新來自 [ok-script](https://github.com/ok-oldking/ok-script)。也謝謝：
 
-- [BD2DB 圖鑑](https://browndust2-db.souseha.com/)：遊戲名稱與資料
 - B站 [時樂淵](https://space.bilibili.com/14949646)：跑商售賣物品表
 - [BetterGI](https://github.com/babalae/better-genshin-impact)、[ChildStream](https://github.com/mattxslv/childstream)：桌面分身的做法與畫面視窗
-- [JZPPP/MaaBD2](https://github.com/JZPPP/MaaBD2)：地圖採集路線參考
 
 工具「關於」頁有完整致謝；第三方依賴與素材見 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
 ## 授權
 
-程式碼以 [GPL-3.0](LICENSE) 發布（與 ok-bd2 相同）。遊戲名稱、截圖、圖示與介面素材的權利屬於各自的權利方。
+程式碼以 [GPL-3.0](LICENSE) 發布（與 ok-etheria 相同）。遊戲名稱、截圖、圖示與介面素材的權利屬於各自的權利方。
