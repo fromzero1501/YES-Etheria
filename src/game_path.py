@@ -383,26 +383,13 @@ def resolve_launcher_exe_path(
     running_path: str | os.PathLike[str] | None = None,
     env: dict[str, str] | None = None,
 ) -> str:
-    launcher_names = get_launcher_exe_names(env)
-    explicit_launcher_path = _env(env, ENV_LAUNCHER_PATH, "")
-    if explicit_launcher_path:
-        launcher_path = _existing_game_path([explicit_launcher_path], launcher_names)
-        if launcher_path:
-            return launcher_path
+    """Return the executable ok-script should launch.
 
-    running_launcher_path = find_running_launcher_path(env)
-    if running_launcher_path:
-        return running_launcher_path
-
-    candidates: list[Path] = []
-    if running_path:
-        candidates.extend(_candidate_paths_from_source(running_path, launcher_names))
-
-    configured_launcher = get_configured_launcher_path(env)
-    if configured_launcher:
-        candidates.append(Path(configured_launcher))
-    candidates.extend(_registry_candidate_paths(launcher_names))
-    return _existing_game_path(candidates, launcher_names)
+    Etheria has no separate Starter: the launch entry point *is* the game
+    itself, so this resolves the game executable (the same path
+    ``pc_full_path`` holds for Brown Dust 2's Starter).
+    """
+    return resolve_game_exe_path(running_path, env=env)
 
 
 def calculate_pc_exe_path(running_path: str | os.PathLike[str] | None) -> str:
