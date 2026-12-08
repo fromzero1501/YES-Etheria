@@ -82,9 +82,10 @@ def get_configured_launcher_path(env: dict[str, str] | None = None) -> str:
     configured = _env(env, ENV_LAUNCHER_PATH, "")
     if configured:
         return configured
-    return str(
-        Path(get_configured_launcher_install_dir(env)) / get_launcher_exe_names(env)[0]
-    )
+    names = get_launcher_exe_names(env)
+    if not names:
+        return ""
+    return str(Path(get_configured_launcher_install_dir(env)) / names[0])
 
 
 @dataclass(frozen=True)
@@ -397,7 +398,9 @@ def resolve_launcher_exe_path(
     if running_path:
         candidates.extend(_candidate_paths_from_source(running_path, launcher_names))
 
-    candidates.append(Path(get_configured_launcher_path(env)))
+    configured_launcher = get_configured_launcher_path(env)
+    if configured_launcher:
+        candidates.append(Path(configured_launcher))
     candidates.extend(_registry_candidate_paths(launcher_names))
     return _existing_game_path(candidates, launcher_names)
 
