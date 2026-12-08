@@ -30,6 +30,7 @@ import time
 from ok import CannotFindException, TaskDisabledException
 
 from src.tasks.etheria.DungeonTask import RESULT_MARKERS, TABS, DungeonTask
+from src.utils.ocr_utils import normalize_ocr_text
 
 TAB_TRIAL = "试炼挑战"
 
@@ -60,6 +61,8 @@ LINEUP_AREA = (0.02, 0.60, 0.45, 0.85)        # 配队页左下「可上阵人�
 PRESET_USE_AREA = (0.05, 0.15, 0.62, 0.42)    # 预设浮层左列第一套的「使用」
 SKIP_AREA = (0.84, 0.01, 0.99, 0.09)          # 右上「跳过」
 STAGE_TASK_AREA = (0.02, 0.20, 0.34, 0.55)    # 关卡内任务面板（y≈0.31–0.42）
+LOOT_TITLE_AREA = (0.4453, 0.1457, 0.5514, 0.2221)   # 结算弹窗顶部「获得物品」
+NEXT_CHALLENGE_AREA = (0.7778, 0.7646, 0.9544, 0.8816)  # 右下「前往挑战」按钮
 BOX_AREA = (0.40, 0.50, 0.78, 0.72)           # 走到宝箱旁才出现的「F 宝箱」（y≈0.576）
 PANEL_AREA = (0.55, 0.02, 1.00, 0.98)         # Tab 打开的右侧功能面板
 
@@ -131,19 +134,46 @@ class AbyssTask(DungeonTask):
 
     def on_abyss_page(self):
         """虚烬探索页：左上大标题「虚烬探索」+ 下方「普通」难度。"""
-        return (self.has_text("虚烬探索", area=ABYSS_TITLE_AREA)
-                and self.has_text("普通"))
+        return (self.has_text("虚烬探索", area=ABYSS_TITLE_AREA, crop=True)
+                and self.has_text("普通", area=(0.7778, 0.7189, 0.8346, 0.7791), crop=True))
 
     def on_challenge_page(self):
-        return self.has_any(TABS, area=TAB_AREA)
+        return self.has_any(TABS, area=TAB_AREA, crop=True)
+
+    def stage_task_names(self) -> list[str]:
+        """左下任务面板的文本：一次读屏，供下面两个单词判据共用。"""
+        return self.text_names(area=STAGE_TASK_AREA, crop=True, name="判关卡地图")
+
+    def exit_ready(self, names=None):
+        """任务面板要求「从出口离开」。"""
+        names = self.stage_task_names() if names is None else names
+        target = normalize_ocr_text("从出口离开")
+        return any(target in name for name in names)
+
+    def enemy_ready(self, names=None):
+        """任务面板要求「击败敌人」。"""
+        names = self.stage_task_names() if names is None else names
+        target = normalize_ocr_text("击败敌人")
+        return any(target in name for name in names)
 
     def on_stage_map(self):
-        """关卡内地图：左下任务面板出现「从出口离开」或「击败敌人」。"""
-        return (self.has_text("从出口离开", area=STAGE_TASK_AREA)
-                or self.has_text("击败敌人", area=STAGE_TASK_AREA))
+        """关卡内地图：任务面板是「从出口离开」或「击败敌人」任一。
+
+        两个词判据共用同一份读屏结果，不再各读一次。
+        """
+        names = self.stage_task_names()
+        return self.exit_ready(names) or self.enemy_ready(names)
+
+    def loot_popup(self) -> bool:
+        """扫层结算弹窗：顶部「获得物品」。"""
+        return self.has_text("获得物品", area=LOOT_TITLE_AREA, crop=True, name="判扫层结算")
+
+    def next_challenge_ready(self) -> bool:
+        """扫层结束后右下按钮变成「前往挑战」。"""
+        return self.has_text("前往挑战", area=NEXT_CHALLENGE_AREA, crop=True, name="判前往挑战")
 
     def card_pick_ready(self):
-        return self.has_text("卡牌选择", area=CARD_PICK_AREA)
+        return self.has_text("卡牌选择", area=CARD_PICK_AREA, crop=True)
 
     def on_lineup_page(self):
         """配队（战斗准备）页：有「可上阵人数」。
@@ -151,11 +181,11 @@ class AbyssTask(DungeonTask):
         战斗页**没有**这一行——这是本任务区分准备页与战斗页的唯一硬判据，
         不能拿「自动」（两页右上都有）或「波次」（两页都有）来判。
         """
-        return self.has_text("可上阵人数", area=LINEUP_AREA)
+        return self.has_text("可上阵人数", area=LINEUP_AREA, crop=True)
 
     def in_battle(self):
         """战斗 HUD：有「波次 / 自动」且「可上阵人数」已消失。演出期间 HUD 会整块隐藏。"""
-        return (self.has_any(("波次", "自动")) and not self.on_lineup_page())
+        return (self.has_text("波次", area=(0.0468, 0.0188, 0.1125, 0.0858), crop=True) and not self.on_lineup_page())
 
     def on_result_page(self):
         """结算页（复用 DungeonTask 的判据词，再加胜负大字）。"""
@@ -164,11 +194,11 @@ class AbyssTask(DungeonTask):
         return any(marker in name for marker in markers for name in names)
 
     def skip_box(self):
-        return self.find_exact("跳过", area=SKIP_AREA)
+        return self.find_exact("跳过", area=SKIP_AREA, crop=True)
 
     def chest_prompt(self):
         """走到宝箱旁边才会出现「F 宝箱」。限域到中带：左下任务面板里也有「宝箱 x/1」。"""
-        return self.has_text("宝箱", area=BOX_AREA)
+        return self.has_text("宝箱", area=BOX_AREA, crop=True)
 
     # ---------------- 1. 进虚烬探索 ----------------
 
@@ -181,7 +211,7 @@ class AbyssTask(DungeonTask):
         self.wait_until(self.on_challenge_page, time_out=8.0)
         # 卡片上的文字是关卡名（01-意识回廊…），没有「虚烬探索」四个字，所以这里点采样落点，
         # 再用左侧大标题 + 「普通」确认真的进了列表页。
-        self.tap_real(CHALLENGE_CARD[0], CHALLENGE_CARD[1], after_sleep=0.3,
+        self.tap_real(CHALLENGE_CARD[0], CHALLENGE_CARD[1], after_sleep=0,
                       name="虚烬探索卡片")
         if not self.wait_until(self.on_abyss_page, time_out=20.0):
             self.dump_texts("点了「虚烬探索」卡片后没进关卡列表，当前屏幕文本")
@@ -190,18 +220,19 @@ class AbyssTask(DungeonTask):
     # ---------------- 2. 自动挑战扫层 ----------------
 
     def auto_challenge(self):
-        box = self.find_text("自动挑战", area=AUTO_AREA)
+        box = self.find_text("自动挑战", area=AUTO_AREA, crop=True)
         if box is not None:
             self.tap_box_real(box, after_sleep=CLICK_GAP, name="自动挑战")
         else:
             self.tap_real(AUTO_POINT[0], AUTO_POINT[1], after_sleep=CLICK_GAP,
                           name="自动挑战(坐标)")
             self.invalidate_ocr()
-            if not self.has_text("自动挑战") and not self.has_text("自动挑战中"):
+            # 「自动挑战中」是「自动挑战」的超集：前者不在则后者必然不在，只判一次
+            if not self.has_text("自动挑战", area=(0.6800, 0.0400, 0.9900, 0.1800), crop=True):
                 self.log_warning("没读到「自动挑战」按钮，可能没有可自动挑战的层")
         # 确认弹窗：「当前可自动挑战至普通难度第 N 区域，是否开始」
-        if self.wait_until(lambda: self.has_text("当前可自动挑战"), time_out=6.0):
-            confirm = self.find_exact("确定")
+        if self.wait_until(lambda: self.has_text("当前可自动挑战", area=(0.2000, 0.3500, 0.8000, 0.6500), crop=True), time_out=6.0):
+            confirm = self.find_exact("确定", area=(0.5682, 0.5734, 0.6452, 0.6557), crop=True)
             if confirm is not None:
                 self.tap_box_real(confirm, after_sleep=CLICK_GAP, name="自动挑战-确定")
             else:
@@ -211,13 +242,12 @@ class AbyssTask(DungeonTask):
         else:
             self.log_info("点「自动挑战」没弹确认框：可能已经没有可自动挑战的层")
         # 扫层结束：出现「获得物品」或按钮变「前往挑战」
-        if not self.wait_until(lambda: (self.has_text("获得物品")
-                                        or self.has_text("前往挑战")),
+        if not self.wait_until(lambda: (self.loot_popup() or self.next_challenge_ready()),
                                time_out=AUTO_WAIT):
             self.dump_texts("自动挑战扫层没有结束，当前屏幕文本")
             raise CannotFindException("自动挑战扫层超时，没看到「获得物品 / 前往挑战」")
         for attempt in range(POPUP_TAPS):
-            if not self.has_text("获得物品"):
+            if not self.loot_popup():
                 break
             self.tap_real(AUTO_BLANK[0], AUTO_BLANK[1], after_sleep=CLICK_GAP,
                           name=f"扫层奖励空白({attempt + 1})")
@@ -226,7 +256,7 @@ class AbyssTask(DungeonTask):
     # ---------------- 3. 前往挑战进关 ----------------
 
     def enter_stage(self):
-        box = self.find_text("前往挑战", area=AUTO_AREA)
+        box = self.find_text("前往挑战", area=AUTO_AREA, crop=True)
         if box is not None:
             self.tap_box_real(box, after_sleep=CLICK_GAP, name="前往挑战")
         else:
@@ -259,7 +289,7 @@ class AbyssTask(DungeonTask):
             raise CannotFindException("卡牌选择浮层没出现")
         for index, (rel_x, rel_y) in enumerate(CARD_POINTS):
             self.tap_real(rel_x, rel_y, after_sleep=CARD_GAP, name=f"卡牌 {index + 1}")
-        box = self.find_text("进入战斗", area=CARD_PICK_AREA)
+        box = self.find_text("进入战斗", area=CARD_PICK_AREA, crop=True)
         if box is not None:
             self.tap_box_real(box, after_sleep=ENTER_GAP, name="进入战斗")
         else:
@@ -267,7 +297,7 @@ class AbyssTask(DungeonTask):
                           name="进入战斗(坐标)")
         if not self.wait_until(self.on_lineup_page, time_out=20.0):
             self.log_warning("点「进入战斗」后没看到配队页，再点一次")
-            self.tap_real(ENTER_BATTLE[0], ENTER_BATTLE[1], after_sleep=0.3,
+            self.tap_real(ENTER_BATTLE[0], ENTER_BATTLE[1], after_sleep=0,
                           name="进入战斗(第2次)")
             if not self.wait_until(self.on_lineup_page, time_out=15.0):
                 self.dump_texts("没能进入配队页，当前屏幕文本")
@@ -277,10 +307,10 @@ class AbyssTask(DungeonTask):
 
     def load_preset(self):
         self.tap_real(PRESET_ICON[0], PRESET_ICON[1], after_sleep=CLICK_GAP, name="预设图标")
-        if not self.wait_until(lambda: self.has_text("使用"), time_out=6.0):
+        if not self.wait_until(lambda: self.has_text("使用", area=PRESET_USE_AREA, crop=True), time_out=6.0):
             self.log_warning("预设浮层没出来，不套预设直接开战（不做第二次尝试，避免乱点）")
             return
-        box = self.find_exact("使用", area=PRESET_USE_AREA)
+        box = self.find_exact("使用", area=PRESET_USE_AREA, crop=True)
         if box is not None:
             self.tap_box_real(box, after_sleep=CLICK_GAP, name="第一套预设-使用")
         else:
@@ -300,19 +330,19 @@ class AbyssTask(DungeonTask):
 
         点完可能弹「源器或智壳空位未装载，是否确定进入战斗」——出现就点确定。
         """
-        box = self.find_exact("战斗", area=(0.82, 0.86, 0.99, 0.97))
+        box = self.find_exact("战斗", area=(0.82, 0.86, 0.99, 0.97), crop=True)
         if box is not None:
             self.tap_box_real(box, after_sleep=CLICK_GAP, name="战斗")
         else:
             self.tap_real(BATTLE_BTN[0], BATTLE_BTN[1], after_sleep=CLICK_GAP, name="战斗(坐标)")
-        if self.wait_until(lambda: self.has_any(("源器或智壳空位未装载", "是否确定进入战斗")),
+        if self.wait_until(lambda: self.has_text("是否确定进入战斗", area=(0.2000, 0.5500, 0.8000, 0.8200), crop=True),
                            time_out=2.0):
             self.click_popup_confirm("源器空位确认")
         if not self.wait_until(lambda: (self.in_battle() or self.skip_box() is not None
                                         or self.on_result_page()), time_out=20.0):
             self.log_warning("点「战斗」后没进战斗，改按 F")
             self.key_real("f", down_time=0.08, after_sleep=CLICK_GAP, name="F 开战")
-            if self.wait_until(lambda: self.has_any(("源器或智壳空位未装载", "是否确定进入战斗")),
+            if self.wait_until(lambda: self.has_text("是否确定进入战斗", area=(0.2000, 0.5500, 0.8000, 0.8200), crop=True),
                                time_out=2.0):
                 self.click_popup_confirm("源器空位确认(补)")
             if not self.wait_until(lambda: (self.in_battle() or self.skip_box() is not None
@@ -368,17 +398,17 @@ class AbyssTask(DungeonTask):
             raise CannotFindException(f"长按 W {WALK_WAIT:.0f} 秒仍没出现「宝箱」提示")
 
     def open_chest(self):
-        self.key_real("f", down_time=0.08, after_sleep=0.2, name="F 开箱")
-        if self.wait_until(lambda: self.has_text("获得物品"), time_out=6.0):
+        self.key_real("f", down_time=0.08, after_sleep=0, name="F 开箱")
+        if self.wait_until(lambda: self.loot_popup(), time_out=6.0):
             self.log_info("开箱成功")
         else:
             self.log_warning("按 F 没弹「获得物品」，改点右下角宝箱按钮")
-            self.tap_real(CHEST_BTN[0], CHEST_BTN[1], after_sleep=0.25, name="宝箱按钮(兜底)")
-            if not self.wait_until(lambda: self.has_text("获得物品"), time_out=6.0):
+            self.tap_real(CHEST_BTN[0], CHEST_BTN[1], after_sleep=0, name="宝箱按钮(兜底)")
+            if not self.wait_until(lambda: self.loot_popup(), time_out=6.0):
                 self.dump_texts("开箱后没看到「获得物品」，当前屏幕文本")
                 raise CannotFindException("按 F / 点宝箱按钮都没开出「获得物品」")
         for attempt in range(POPUP_TAPS):
-            if not self.has_text("获得物品"):
+            if not self.loot_popup():
                 break
             self.tap_real(AUTO_BLANK[0], AUTO_BLANK[1], after_sleep=CLICK_GAP,
                           name=f"开箱奖励空白({attempt + 1})")
@@ -387,20 +417,20 @@ class AbyssTask(DungeonTask):
 
     def quit_stage(self):
         self.key_real("tab", down_time=0.08, after_sleep=CLICK_GAP, name="Tab 打开功能面板")
-        if not self.wait_until(lambda: self.has_text("退出关卡", area=PANEL_AREA), time_out=10.0):
+        if not self.wait_until(lambda: self.has_text("退出关卡", area=PANEL_AREA, crop=True), time_out=10.0):
             self.dump_texts("按 Tab 没看到「退出关卡」，当前屏幕文本")
             raise CannotFindException("按 Tab 后没出现「退出关卡」")
-        box = self.find_text("退出关卡", area=PANEL_AREA)
+        box = self.find_text("退出关卡", area=PANEL_AREA, crop=True)
         if box is not None:
             self.tap_box_real(box, after_sleep=CLICK_GAP, name="退出关卡")
         else:
             self.tap_real(PANEL_QUIT[0], PANEL_QUIT[1], after_sleep=CLICK_GAP, name="退出关卡(坐标)")
-        if self.wait_until(lambda: self.has_text("确定"), time_out=6.0):
-            confirm = self.find_exact("确定")
+        if self.wait_until(lambda: self.has_text("确定", area=(0.5682, 0.5734, 0.6452, 0.6557), crop=True), time_out=6.0):
+            confirm = self.find_exact("确定", area=(0.5682, 0.5734, 0.6452, 0.6557), crop=True)
             if confirm is not None:
-                self.tap_box_real(confirm, after_sleep=0.3, name="退出关卡-确定")
+                self.tap_box_real(confirm, after_sleep=0, name="退出关卡-确定")
             else:
-                self.tap_real(QUIT_CONFIRM[0], QUIT_CONFIRM[1], after_sleep=0.3,
+                self.tap_real(QUIT_CONFIRM[0], QUIT_CONFIRM[1], after_sleep=0,
                               name="退出关卡-确定(坐标)")
         if not self.wait_until(self.on_abyss_page, time_out=25.0):
             self.dump_texts("退出关卡后没回到虚烬探索页，当前屏幕文本")
@@ -410,7 +440,7 @@ class AbyssTask(DungeonTask):
     def dismiss_achievement(self):
         """「已通关 虚烬探索」成就弹窗：挡着列表就点掉，不挡也就没有这一步。"""
         for attempt in range(POPUP_TAPS):
-            if not self.has_text("已通关"):
+            if not self.has_text("已通关", area=(0.2800, 0.3800, 0.7200, 0.7200), crop=True):
                 return
             self.tap_real(ACHIEVE_BLANK[0], ACHIEVE_BLANK[1], after_sleep=CLICK_GAP,
                           name=f"成就弹窗空白({attempt + 1})")

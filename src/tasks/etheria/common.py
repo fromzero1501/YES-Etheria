@@ -25,14 +25,32 @@ import time
 
 import numpy as np
 
-from ok import CannotFindException
+from ok import CannotFindException, TaskDisabledException
 
 from src.utils.ocr_utils import normalize_ocr_text
 
 # ---------------- 伊瑟主城（0–1 相对客户区） ----------------
 
-# 主城四入口：任读中两处即判在主城（只读一处会被过场字/加载页误命中）
+# 主城判据只认右下角「异格者」这一个入口（用户 2026-12-08 定：判主城就只看这一条）。
+# 实测该词框 (0.8510,0.9495)-(0.8815,0.9771)，裁 166x71 读 2 框、25.6 ms；
+# 旧的那条 1208 宽横带要读 17–18 框、394 ms，因为它把左下聊天栏与上方图标碎片一起框了进来。
+MAIN_EXIT_TEXT = "异格者"
+MAIN_EXIT_AREA = (0.8400, 0.9450, 0.8900, 0.9850)
+
+# 旧口径的四入口词表：只留给还需要「多入口交叉验证」的地方，主城判据不再用它。
 MAIN_TEXTS = ("主线", "挑战", "超链协会", "竞技之域")
+
+# 主城底部入口栏。四个入口全在这一条带上（实测：主线 (0.151,0.935)-(0.229,0.989) 14 帧
+# 众数 9；超链协会 (0.565,0.941)-(0.655,0.996) 32 帧众数 16；竞技之域 (0.669,0.941)-(0.864,0.987)
+# 31 帧众数 11；挑战在主城栏内 (0.796,0.947)-(0.819,0.978)）。只读这一条 5% 的带，
+# 比整屏快十倍；侧边菜单铺开会把这排盖住，因此不必再整屏读 MENU_HINTS。
+MAIN_BAR_AREA = (0.1400, 0.9300, 0.8700, 1.0000)
+
+# 锚定区域（准则 §0.1）：读不到就把区域放大 ANCHOR_GROW 倍再找一次；找到后以命中框中心
+# 重定「等面积」区域，所以常态只平移不膨胀，耗时不会随轮数变长。
+# ANCHOR_MIN_SCALE 只防一种情况：换到低分辨率后文字本身变大，原面积装不下整框。
+ANCHOR_GROW = 1.8
+ANCHOR_MIN_SCALE = 2.6
 MAIN_MIN_HITS = 2
 
 # 侧边菜单铺开后独有的格子文案（主城里没有这几句，邮件页里也没有「邮件」）
@@ -59,7 +77,7 @@ POPUP_CONFIRM_AREA = (0.32, 0.54, 0.68, 0.86)
 # 配装冲突提示（选完预设可能弹）
 PRESET_POPUP_TEXTS = ("是否继续使用", "配装已被其他角色装备")
 # 战前提示（源器 / 智壳空位）
-BATTLE_POPUP_TEXTS = ("源器或智壳空位未装载", "是否确定进入战斗")
+BATTLE_POPUP_TEXTS = ("是否确定进入战斗",)
 
 #: 暂停闸的轮询间隔（秒）：暂停中每这么久醒一次看玩家有没有点继续。
 PAUSE_POLL = 0.2
@@ -85,6 +103,25 @@ class EtheriaTaskMixin:
     # 外壳钩子：伊瑟不需要 Etheria 的「开跑先回主城 / 失败后回主城」那套恢复流程
     start_from_home = False
     recover_home_on_failure = False
+
+    # ---------------- 鼠标落点（业务口径，框架不动） ----------------
+    # 用户 2026-12-08：「算了，不用动框架了，只需要后续脚本没这个鼠标复位就行了。」
+    # 框架侧（src/interaction/EtheriaInteraction.py）每次 click 结束按 move_back、每次 operate 结束按
+    # restore_cursor 把光标 SetCursorPos 挪回操作前的位置，任务连点时像鼠标被反复拽回去。
+    # 这里在业务混入层把它关掉：本仓库所有伊瑟任务都混入本类，等于只有脚本改行为、框架保持原样。
+    def operate(self, func, block: bool = True, restore_cursor: bool = True):
+        """原版 operate(func, block, restore_cursor)；restore_cursor 恒按 False 走。"""
+        return super().operate(func, block=block, restore_cursor=False)
+
+    def click(self, x=-1, y=-1, move_back=None, **kwargs):
+        """原版 click(..., move_back=...)；恒按 move_back=False，点完停在点的位置。
+
+        第三个位置参数必须收进形参，不能留在 ``**kwargs`` 里再塞 move_back：
+        框架的 click_relative 用 ``self.click(x, y, move_back, ...)`` 这种位置传法，
+        两下一撞就是 ``got multiple values for argument 'move_back'``，
+        所有相对坐标点击（click_rel）都会当场抛 TypeError。
+        """
+        return super().click(x, y, move_back=False, **kwargs)
 
     # ---------------- 读字 ----------------
 
@@ -121,20 +158,26 @@ class EtheriaTaskMixin:
             patch = np.ascontiguousarray(patch)
         return patch, (left, top)
 
-    def read_boxes(self, frame=None, area=None, name="伊瑟读字", crop=None):
+    def read_boxes(self, frame=None, area=None, name="伊瑟读字", crop=None, reread=None):
         """一帧的 OCR 结果；``area`` = (x1, y1, x2, y2) 相对坐标，按框中心过滤。
 
         ``crop_reads`` 打开时只识别 ``area`` 那一块（外扩 ``crop_pad``），再把框坐标换算回整帧；
         裁出来的小块读空会走基类的「加边框 → 放大 2× · 3×」重读。裁图里落在外扩余量上的框
         仍按 ``area`` 过滤掉，所以判定口径与整帧识别一致。
+
+        ``reread`` 显式控制「读空就整帧重读」：默认（None）跟着裁图走。判页这种
+        「读空本来就正常」的调用传 False——每块都重读一次整帧，一轮判页就是 400 毫秒起步。
         """
         frame = frame if frame is not None else self.capture_frame()
         if frame is None:
             return []
         patch, offset = self._crop_for_area(frame, area, crop)
         source = frame if patch is None else patch
+        flag = (patch is not None) if reread is None else bool(reread)
         try:
-            boxes = list(self.ocr(frame=source, name=name, reread=patch is not None) or [])
+            boxes = list(self.ocr(frame=source, name=name, reread=flag) or [])
+        except TaskDisabledException:
+            raise
         except Exception as error:  # 读字失败就是没读到，不往上抛
             self.log_info(f"{name}：读字失败 {error}")
             return []
@@ -204,6 +247,79 @@ class EtheriaTaskMixin:
                 return box
         return None
 
+    # ---------------- 锚定区域（自适应，准则 §0.1） ----------------
+
+    def _anchor_cache(self) -> dict:
+        cache = getattr(self, "_anchor_areas", None)
+        if cache is None:
+            cache = {}
+            self._anchor_areas = cache
+        return cache
+
+    def locate_anchor(self, word, area, frame=None, grow=None, min_scale=None):
+        """在 ``area`` 里找 ``word``；找到就返回一块以它为中心的新区域，读不到返回 None。
+
+        准则 §0.1 的通用实现：判据读的是「一块跟着文字走的活区域」，不是写死的常量。
+
+        两级读：先按当前区域读（实测 20–35 ms）；读不到才把它按 ``grow`` 放大再读一次——
+        这一步只在区域偏了、界面平移了、或换了分辨率时才会发生。
+
+        找到之后以命中框中心重定一块**等面积**区域：尺寸不小于原区域，也不小于实测框的
+        ``min_scale`` 倍。所以常态下只有平移、没有膨胀，耗时不会随运行轮数变长。
+
+        学到的新区域按 ``word`` 记在本实例上，下次同一个词直接用记下的那块（传 ``area`` 也一样，
+        常量只在第一次生效）。``read_boxes`` 裁剪后已把框坐标折回整帧，所以这里取到的
+        ``center_x/center_y`` 就是整帧像素。
+
+        返回 None 表示这次没读到（调用方判否；基类的 ``reread`` 还会整帧重读一次兜底）。
+        """
+        cache = self._anchor_cache()
+        base = cache.get(word) or area
+        if base is None:
+            return None
+        grow = ANCHOR_GROW if grow is None else float(grow)
+        min_scale = ANCHOR_MIN_SCALE if min_scale is None else float(min_scale)
+
+        frame = frame if frame is not None else self.grab()
+        if frame is None:
+            return None
+        height, width = frame.shape[:2]
+        if width <= 0 or height <= 0:
+            return None
+
+        x1, y1, x2, y2 = base
+        base_w, base_h = x2 - x1, y2 - y1
+
+        hit = self.find_text(word, area=base, frame=frame, crop=True)
+        if hit is None:
+            cx, cy = (x1 + x2) / 2.0, (y1 + y2) / 2.0
+            half_w, half_h = base_w * grow / 2.0, base_h * grow / 2.0
+            wide = (max(0.0, cx - half_w), max(0.0, cy - half_h),
+                    min(1.0, cx + half_w), min(1.0, cy + half_h))
+            hit = self.find_text(word, area=wide, frame=frame, crop=True)
+            if hit is None:
+                return None
+            self.log_info(f"「{word}」不在原区域里，放大 {grow} 倍后找到了，重定区域")
+
+        cx = center_x(hit)
+        cy = center_y(hit)
+        if cx is None or cy is None:
+            return None
+        cx /= width
+        cy /= height
+        box_w = float(getattr(hit, "width", 0) or 0) / width
+        box_h = float(getattr(hit, "height", 0) or 0) / height
+        w = max(base_w, box_w * min_scale)
+        h = max(base_h, box_h * min_scale)
+        learned = (max(0.0, cx - w / 2.0), max(0.0, cy - h / 2.0),
+                   min(1.0, cx + w / 2.0), min(1.0, cy + h / 2.0))
+        cache[word] = learned
+        return learned
+
+    def anchor_visible(self, word, area, frame=None) -> bool:
+        """``locate_anchor`` 的布尔版：命中即 True 并顺手学好区域，读不到 False。"""
+        return self.locate_anchor(word, area, frame) is not None
+
     def dump_texts(self, label: str) -> list[str]:
         names = self.text_names(name=label)
         self.log_info(f"{label}：{' / '.join(names) if names else '（一个都没读到）'}")
@@ -212,26 +328,39 @@ class EtheriaTaskMixin:
     # ---------------- 判页面 ----------------
 
     def is_main(self, frame=None) -> bool:
-        """主城：四入口里至少读到两处，且侧边菜单没铺开。"""
-        names = self.text_names(frame=frame, name="判主城")
-        hits = sum(1 for word in MAIN_TEXTS
-                   if any(normalize_ocr_text(word) in name for name in names))
-        if hits < MAIN_MIN_HITS:
-            return False
-        return not any(normalize_ocr_text(hint) in name
-                       for hint in MENU_HINTS for name in names)
+        """主城：右下角「异格者」在，就是主城——只判这一个词。
+
+        这个词只出现在主城底栏最右一格，别的页面没有；侧边菜单铺开会把底栏整排盖住，
+        读不到自然判否，所以不必再额外排除 MENU_HINTS。
+        实测裁 166x71 读 2 框、25.6 ms；旧的 1208 宽横带要 394 ms、18 框。
+        """
+        return self.has_text(MAIN_EXIT_TEXT, frame=frame, area=MAIN_EXIT_AREA,
+                             crop=True, name="判主城")
 
     def menu_visible(self, frame=None) -> bool:
         """侧边菜单在不在：只认「邮件」二字（邮件页里也没有这两个字）。"""
-        return self.has_text("邮件", frame=frame)
+        return self.has_text("邮件", frame=frame, area=(0.5500, 0.0600, 0.7800, 0.2200), crop=True)
 
     def menu_open(self, frame=None) -> bool:
         """严格一档：命中「邮件」且命中任一菜单独有格（日志/兜底用）。"""
-        return self.has_text("邮件", frame=frame) and self.has_any(MENU_HINTS[1:], frame=frame)
+        return self.has_text("邮件", frame=frame, area=(0.5500, 0.0600, 0.7800, 0.2200), crop=True) and self.has_any(MENU_HINTS[1:], frame=frame)
 
     def esc_menu_visible(self, frame=None) -> bool:
         """主城的 ESC 系统菜单开着（继续游戏 / 返回登录 / 退出游戏）。"""
-        return self.has_any(ESC_MENU_TEXTS, frame=frame)
+        return self.has_any(ESC_MENU_TEXTS, frame=frame, area=(0.2279, 0.5111, 0.3406, 0.5899), crop=True)
+
+    def _scan_main(self, names):
+        """一帧文本判三件：主城 / 侧边菜单 / ESC 系统菜单。
+
+        口径与 is_main / menu_visible / esc_menu_visible 完全一致，只是把三遍读屏
+        合成一遍：回主城的每一轮都要判这三件，分开判就是三轮整帧 OCR。
+        """
+        def hit(word):
+            return any(normalize_ocr_text(word) in name for name in names)
+
+        # 主城口径与 is_main 完全一致：右下角「异格者」在就是主城。
+        main = hit(MAIN_EXIT_TEXT)
+        return main, hit("邮件"), any(hit(word) for word in ESC_MENU_TEXTS)
 
     def close_esc_menu(self) -> bool:
         """关掉 ESC 系统菜单：优先点「继续游戏」，读不到才补一次 ESC。
@@ -239,13 +368,13 @@ class EtheriaTaskMixin:
         ESC 在伊瑟主城是「打开」这个菜单，不是「退出」，所以这里绝不循环按 ESC；
         按完必须复核菜单是否真的关了，关不掉就把结论交给调用方。
         """
-        box = self.find_text("继续游戏")
+        box = self.find_text("继续游戏", area=(0.2279, 0.5111, 0.3406, 0.5899), crop=True)
         if box is not None:
             self.pause_beat()
-            self.click(box, after_sleep=0.4, name="继续游戏")
+            self.click(box, after_sleep=0, name="继续游戏")
         else:
             self.pause_beat(0.6)
-            self.tap_escape(after_sleep=0.8)
+            self.tap_escape(after_sleep=0)
         if self.esc_menu_visible():
             self.log_info("ESC 系统菜单没关掉")
             return False
@@ -279,20 +408,20 @@ class EtheriaTaskMixin:
 
     # ---------------- 点 ----------------
 
-    def click_rel(self, x: float, y: float, after_sleep: float = 0.4, name: str = "") -> bool:
+    def click_rel(self, x: float, y: float, after_sleep: float = 0.0, name: str = "") -> bool:
         return bool(self.click(x, y, after_sleep=after_sleep, name=name))
 
     def pause_beat(self, gap: float = ACTION_GAP) -> None:
         """识别到 → 点击之间的人速闸。"""
         self.sleep(gap)
 
-    def click_text(self, word: str, area=None, after_sleep: float = 0.4, name: str = "",
+    def click_text(self, word: str, area=None, after_sleep: float = 0.0, name: str = "",
                    beat: bool = True) -> bool:
         """读得到就点框中心，读不到返回 False（坐标兜底由调用方决定）。
 
         ``beat=False`` 给「调用方已经先 pause_beat 过」的场景用，避免人速闸叠两次。
         """
-        box = self.find_text(word, area=area)
+        box = self.find_text(word, area=area, crop=True)
         if box is None:
             return False
         if beat:
@@ -301,10 +430,10 @@ class EtheriaTaskMixin:
 
     def wait_text(self, word: str, area=None, time_out: float = 10.0) -> bool:
         """等某段文字读得出来（原版 ``click_text(time_out=…)`` 的等待那半）。"""
-        return self.wait_found(lambda: self.has_text(word, area=area), time_out=time_out)
+        return self.wait_found(lambda: self.has_text(word, area=area, crop=True), time_out=time_out)
 
     def click_text_wait(self, word: str, area=None, time_out: float = 10.0,
-                        after_sleep: float = 0.4, name: str = "") -> bool:
+                        after_sleep: float = 0.0, name: str = "") -> bool:
         """等文字出现再点它的框中心；超时返回 False（不兜底坐标）。"""
         if not self.wait_text(word, area=area, time_out=time_out):
             return False
@@ -329,34 +458,52 @@ class EtheriaTaskMixin:
 
     # ---------------- 回主城 ----------------
 
-    def go_to_main_city(self) -> bool:
+    def go_to_main_city(self, frame=None, names=None) -> bool:
         """伊瑟版回主城：先关 ESC 系统菜单，再关侧边菜单，再 ESC 逐级退，最后按四入口复核。
 
         ESC 在伊瑟主城是「打开」系统菜单而不是「退出」：菜单开着时再按只会反复开关，
         所以每一轮都先认菜单、先点「继续游戏」，绝不带着菜单按 ESC。
+
+        每轮只读一次屏：ESC 菜单 / 主城 / 侧边菜单在同一份文本上判（原本是三遍整帧 OCR）。
+        ``frame`` / ``names`` 可以传入调用方刚拿到的那一帧与它的文本，省掉开头重复的一次
+        读屏（exit_to_main 就这么用）；只传 frame 仍要重新 OCR。
         """
         for _ in range(MAIN_ESCAPES):
-            if self.esc_menu_visible():
+            if names is None:
+                if frame is None:
+                    frame = self.capture_frame()
+                names = self.text_names(frame=frame, name="判主城") or ()
+            frame = None
+            main, menu, esc = self._scan_main(names)
+            names = None
+            if esc:
                 self.close_esc_menu()
                 continue
-            if self.is_main():
+            if main:
                 return True
-            if self.menu_visible():
+            if menu:
                 self.pause_beat()
-                self.click_rel(*MENU_CLOSE_POINT, after_sleep=0.4, name="关菜单")
+                self.click_rel(*MENU_CLOSE_POINT, after_sleep=0, name="关菜单")
                 self.sleep(0.2)
                 continue
             self.pause_beat(0.6)
-            self.tap_escape(after_sleep=0.8)
+            self.tap_escape(after_sleep=0)
         if self.esc_menu_visible():
             self.close_esc_menu()
         return self.is_main()
 
     def exit_to_main(self) -> bool:
-        """收尾：与 go_to_main_city 走同一个出口（ESC 预算只算一份，不各自再数一遍）。"""
-        if not self.is_main() or self.menu_visible() or self.esc_menu_visible():
+        """收尾：与 go_to_main_city 走同一个出口（ESC 预算只算一份，不各自再数一遍）。
+
+        收尾这句日志原先要读三次屏才判得出来（is_main / menu_visible / esc_menu_visible），
+        现在只读一次，并且那一帧与文本直接交给 go_to_main_city 复用。
+        """
+        frame = self.capture_frame()
+        names = self.text_names(frame=frame, name="判收尾") or ()
+        main, menu, esc = self._scan_main(names)
+        if not main or menu or esc:
             self.log_info("收尾：交给回主城流程（ESC 预算共用 MAIN_ESCAPES）")
-        return self.go_to_main_city()
+        return self.go_to_main_city(frame=frame, names=names)
 
     # ---------------- 原版基类兼容层 ----------------
     #
@@ -398,6 +545,8 @@ class EtheriaTaskMixin:
             if callable(checker):
                 try:
                     return bool(checker())
+                except TaskDisabledException:
+                    raise
                 except Exception:
                     continue
         for name in ("stop_event", "_stop_event"):
@@ -406,13 +555,20 @@ class EtheriaTaskMixin:
             if callable(is_set):
                 try:
                     return bool(is_set())
+                except TaskDisabledException:
+                    raise
                 except Exception:
                     continue
         return False
 
-    def wait_screen(self, words, time_out: float = 8.0, area=None) -> bool:
-        """等这批词里任意一个出现（原版 ``wait_screen``）。"""
-        return self.wait_found(lambda: self.has_any(tuple(words), area=area), time_out=time_out)
+    def wait_screen(self, words, time_out: float = 8.0, area=None, crop=None) -> bool:
+        """等这批词里任意一个出现（原版 ``wait_screen``）。
+
+        ``area``/``crop`` 会透传给判据：轮询里读整屏是最贵的组合（整帧 623 ms，比固定睡还慢），
+        调用方只要知道目标在哪一块，就该把 ``area`` 给上并让 ``crop=True``。
+        """
+        return self.wait_found(lambda: self.has_any(tuple(words), area=area, crop=crop),
+                               time_out=time_out)
 
     def wait_value(self, producer, time_out: float = 6.0, poll: float = 0.3, label: str = ""):
         """轮询一个「取到值就算成功」的函数；超时返回 None（原版 ``wait_value``）。"""
@@ -429,14 +585,67 @@ class EtheriaTaskMixin:
                 return None
             self.sleep(poll)
 
-    def next_frame(self):
-        """强制重拍一帧（原版用来避开「点完还在读旧帧」的坑）。
+    def capture_frame(self, screenshot_name=None):
+        """包一层记整段耗时：超过 100 ms 就记一行，和 `next_frame` 的等待日志对照着看。
 
-        必须落到 BaseTask.next_frame → executor.next_frame()：BaseEtheriaTask.capture_frame()
-        第一句就是 self.next_frame()，这里若回调 capture_frame 会形成互递归
+        正常一轮取帧不到 100 ms。记了它就能把「抓帧慢」和「判据慢」分开：
+        本行是整段，`等画面重试了 N 次` 那行是其中的等待，两者的差是冻结检测与兜底开销。
+        """
+        started = time.perf_counter()
+        frame = super().capture_frame(screenshot_name)
+        spent = (time.perf_counter() - started) * 1000.0
+        if spent >= 100.0:
+            size = ""
+            shape = getattr(frame, "shape", None)
+            if shape is not None and len(shape) >= 2:
+                size = f"，{shape[1]}x{shape[0]}"
+            self.log_info(f"取帧整段 {spent:.0f} ms{size}")
+        return frame
+
+    def next_frame(self):
+        """取下一帧；宿主那个「拿不到就睡 1 秒」在这里换成 40 ms 重试。
+
+        宿主的 ``TaskExecutor.next_frame`` 在 ``can_capture()`` 为假（WGC 正在重建
+        帧池）或 ``get_frame()`` 返回空时，会 ``sleep_time = 1`` 整秒白睡一次。
+        界面明明已经停稳，日志里两帧之间却隔了 1.2 秒，差的就是这一下。
+
+        这里保持同样的超时上限与 ``check_enabled`` 语义，只把重试间隔降到 40 ms。
+
+        必须落到 executor 的抓帧：``BaseEtheriaTask.capture_frame()`` 第一句就是
+        ``self.next_frame()``，这里若回调 capture_frame 会形成互递归
         （2026-12-07 实测 RecursionError: maximum recursion depth exceeded）。
         """
-        return super().next_frame()
+        executor = getattr(self, "executor", None)
+        if executor is None:
+            return super().next_frame()
+
+        # 只打一次：用来确认跑的是新版（旧进程不会打这一行）
+        if not getattr(self, "_next_frame_noted", False):
+            self._next_frame_noted = True
+            self.log_info("next_frame 走本地实现（40 ms 重试，替代宿主的整秒等待）")
+
+        deadline = time.monotonic() + 6.0
+        tries = 0
+        started = time.monotonic()
+        while not executor.exit_event.is_set():
+            executor.check_enabled()
+            if executor.can_capture():
+                frame = executor.method.get_frame()
+                if frame is not None:
+                    executor._frame = frame
+                    executor._last_frame_time = time.time()
+                    blur = getattr(executor, "blur_overlay_processor", None)
+                    if blur is not None:
+                        blur.next_frame(frame)
+                    waited = time.monotonic() - started
+                    if waited >= 0.3:
+                        self.log_info(f"等画面重试了 {tries} 次、{waited * 1000:.0f} ms 才拿到帧")
+                    return frame
+            tries += 1
+            if time.monotonic() >= deadline:
+                return None
+            self.sleep(0.04)
+        return None
 
     def invalidate_ocr(self) -> None:
         """丢掉 OCR 缓存；宿主每次 ocr() 都 reread，这里不需要额外动作。"""
@@ -450,6 +659,8 @@ class EtheriaTaskMixin:
         """把游戏窗口提到前台；后台截图/后台点击不依赖它，只有真实键鼠要。"""
         try:
             return bool(self._bring_game_to_foreground())
+        except TaskDisabledException:
+            raise
         except Exception as error:
             self.log_info(f"提游戏到前台失败（{error!r}）")
             return False
@@ -464,12 +675,14 @@ class EtheriaTaskMixin:
         self.log_warning("游戏没拿到前台：真实键鼠这一步可能打空")
         return False
 
-    def tap_real(self, x: float, y: float, after_sleep: float = 0.4, name: str = "") -> bool:
+    def tap_real(self, x: float, y: float, after_sleep: float = 0.0, name: str = "") -> bool:
         """前台真实鼠标点（相对坐标）。前台点不动就退回后台点击，两种情况都如实记日志。"""
         point = (float(x), float(y))
         ok = False
         try:
             ok = bool(self.real_mouse_click(point, name or "前台点击"))
+        except TaskDisabledException:
+            raise
         except Exception as error:
             self.log_info(f"{name or '前台点击'}：前台点击不可用（{error!r}），退回后台点击")
         if not ok:
@@ -477,7 +690,7 @@ class EtheriaTaskMixin:
         self.sleep(after_sleep)
         return ok
 
-    def tap_hard(self, x: float, y: float, after_sleep: float = 0.15, name: str = "") -> bool:
+    def tap_hard(self, x: float, y: float, after_sleep: float = 0.0, name: str = "") -> bool:
         """直接真鼠标点一下（相对坐标），不走「送游戏点击→补按→Esc→真鼠标」那条阶梯。
 
         PigTask 声明了按前台方式运行、窗口已经在前台；那条阶梯每点一次要先释放滞留按键、
@@ -487,6 +700,8 @@ class EtheriaTaskMixin:
         """
         try:
             from pynput.mouse import Button, Controller
+        except TaskDisabledException:
+            raise
         except Exception as error:
             self.log_info(f"{name or '点击'}：pynput 不可用（{error!r}），退回 tap_real")
             return self.tap_real(x, y, after_sleep=after_sleep, name=name)
@@ -504,6 +719,8 @@ class EtheriaTaskMixin:
             mouse.click(Button.left)
             self.log_info(f"{name or '点击'}：真鼠标 {target[0]},{target[1]}")
             ok = True
+        except TaskDisabledException:
+            raise
         except Exception as error:
             self.log_info(f"{name or '点击'}：真鼠标不可用（{error!r}），退回 tap_real")
             ok = self.tap_real(x, y, after_sleep=after_sleep, name=name)
@@ -511,7 +728,7 @@ class EtheriaTaskMixin:
         self.sleep(after_sleep)
         return ok
 
-    def tap_box_real(self, box, after_sleep: float = 0.4, name: str = "") -> bool:
+    def tap_box_real(self, box, after_sleep: float = 0.0, name: str = "") -> bool:
         """点 OCR 框中心（前台真实鼠标）。"""
         width, height = self.frame_size()
         if not width or not height:
@@ -521,7 +738,7 @@ class EtheriaTaskMixin:
         return self.tap_real(center_x / width, center_y / height,
                              after_sleep=after_sleep, name=name)
 
-    def key_real(self, key: str, down_time: float = 0.08, after_sleep: float = 0.4,
+    def key_real(self, key: str, down_time: float = 0.08, after_sleep: float = 0.0,
                  name: str = "") -> bool:
         """真实按一次键（原版 ``key_real``）：down_time 用来控「按住多久」。"""
         ok = False
@@ -530,6 +747,8 @@ class EtheriaTaskMixin:
                 ok = bool(self.hold_key(key, float(down_time)))
             else:
                 ok = bool(self.tap_key(key))
+        except TaskDisabledException:
+            raise
         except Exception as error:
             self.log_info(f"{name or key}：真实按键不可用（{error!r}）")
             ok = False
@@ -544,6 +763,8 @@ class EtheriaTaskMixin:
         def press():
             try:
                 self.hold_key(key, float(time_out))
+            except TaskDisabledException:
+                raise
             except Exception as error:
                 self.log_info(f"{name or ('长按 ' + key)}：按住失败（{error!r}）")
 
@@ -561,6 +782,8 @@ class EtheriaTaskMixin:
         finally:
             try:
                 self.release_move_keys()
+            except TaskDisabledException:
+                raise
             except Exception:
                 pass
         return hit["ok"]
@@ -587,6 +810,8 @@ class EtheriaTaskMixin:
                 swipe(int(x_from * width), int(y_from * height),
                       int(x_to * width), int(y_to * height),
                       duration=duration, steps=steps)
+            except TaskDisabledException:
+                raise
             except Exception as error:
                 self.log_info(f"消息通路拖动失败（{error!r}），改用真拖")
             else:
@@ -596,6 +821,8 @@ class EtheriaTaskMixin:
         end = (int(x_to * width), int(y_to * height))
         try:
             ok = bool(self.drag_client(start, end, duration=duration))
+        except TaskDisabledException:
+            raise
         except Exception as error:
             self.log_info(f"拖动失败（{error!r}）")
             ok = False
@@ -618,6 +845,8 @@ class EtheriaTaskMixin:
                 else:
                     point = method()
                 return int(point[0]), int(point[1])
+            except TaskDisabledException:
+                raise
             except Exception:
                 continue
         return None
@@ -636,6 +865,8 @@ class EtheriaTaskMixin:
         """
         try:
             from pynput.mouse import Button, Controller
+        except TaskDisabledException:
+            raise
         except Exception as error:
             self.log_info(f"真实拖拽：pynput 不可用（{error!r}）")
             return False
@@ -658,6 +889,8 @@ class EtheriaTaskMixin:
         mouse = Controller()
         try:
             original = mouse.position
+        except TaskDisabledException:
+            raise
         except Exception:
             original = None
         done_x = done_y = 0
@@ -677,6 +910,8 @@ class EtheriaTaskMixin:
                     self.sleep(segment_pause)
             self.sleep(0.12)
             mouse.release(Button.left)
+        except TaskDisabledException:
+            raise
         except Exception as error:
             self.log_info(f"真实拖拽失败（{error!r}）")
             return False
@@ -684,12 +919,16 @@ class EtheriaTaskMixin:
             # 停止信号会打断 self.sleep，抬键与归位必须用 time.sleep 收尾。
             try:
                 mouse.release(Button.left)
+            except TaskDisabledException:
+                raise
             except Exception:
                 pass
             time.sleep(0.05)
             if original is not None:
                 try:
                     mouse.position = original
+                except TaskDisabledException:
+                    raise
                 except Exception:
                     pass
         self.sleep(settle_time)
@@ -709,6 +948,8 @@ class EtheriaTaskMixin:
         try:
             import win32api
             import win32con
+        except TaskDisabledException:
+            raise
         except Exception as error:
             self.log_info(f"绝对注入拖拽：win32 不可用（{error!r}）")
             return False
@@ -747,6 +988,8 @@ class EtheriaTaskMixin:
                 self.sleep(gap)
             win32api.mouse_event(win32con.MOUSEEVENTF_LEFTUP, 0, 0, 0, 0)
             held = False
+        except TaskDisabledException:
+            raise
         except Exception as error:
             self.log_info(f"绝对注入拖拽失败（{error!r}）")
             return False
@@ -754,11 +997,15 @@ class EtheriaTaskMixin:
             if held:
                 try:
                     win32api.mouse_event(win32con.MOUSEEVENTF_LEFTUP, 0, 0, 0, 0)
+                except TaskDisabledException:
+                    raise
                 except Exception:
                     pass
             time.sleep(0.05)
             try:
                 win32api.SetCursorPos(old)
+            except TaskDisabledException:
+                raise
             except Exception:
                 pass
         self.sleep(settle_time)
@@ -768,11 +1015,11 @@ class EtheriaTaskMixin:
 
     def click_popup_confirm(self, label: str = "") -> bool:
         """点弹窗里的「确定」：先读字，读不到再用中央偏下落点。"""
-        box = self.find_text("确定", area=(0.32, 0.54, 0.68, 0.86))
+        box = self.find_text("确定", area=(0.32, 0.54, 0.68, 0.86), crop=True)
         if box is not None:
-            return bool(self.click(box, after_sleep=0.5, name=label or "弹窗确定"))
+            return bool(self.click(box, after_sleep=0, name=label or "弹窗确定"))
         self.log_info(f"{label or '弹窗确定'}：没读到「确定」，用坐标兜底")
-        return self.click_rel(0.500, 0.726, after_sleep=0.5, name=(label or "弹窗确定") + "(坐标)")
+        return self.click_rel(0.500, 0.726, after_sleep=0, name=(label or "弹窗确定") + "(坐标)")
 
     def wait_battle_start(self, markers=("波次",), time_out: float = 15.0) -> bool:
         """等战斗/结算特征出现（原版 ``wait_battle_start``）。"""
@@ -789,32 +1036,47 @@ class EtheriaTaskMixin:
         return self.text_names(area=area, frame=frame)
 
     def click_rel_checked(self, x: float, y: float, expect, wait_time: float = 6.0,
-                          after_sleep: float = 0.4, name: str = "") -> bool:
+                          after_sleep: float = 0.0, name: str = "",
+                          expect_area=None) -> bool:
         """相对坐标点一下，再等 expect 里的任一句出现；返回是否到达。
 
         原版语义：点完等判据，判据到就算成功，等不到返回 False（由调用方决定重试或报错）。
+
+        准则 §2.1：点完不必睡，判据会在抓到新帧时命中；``after_sleep=0`` 配合 ``expect_area``
+        是这套脚本的标准写法（轮询里读整屏比睡眠更贵）。
         """
         self.click_rel(x, y, after_sleep=after_sleep, name=name or "相对点击")
-        return bool(self.wait_screen(expect, time_out=wait_time))
+        return bool(self.wait_screen(expect, time_out=wait_time,
+                                     area=expect_area,
+                                     crop=True if expect_area is not None else None))
 
-    def click_text_checked(self, word: str, expect, area=None, after_sleep: float = 0.4,
-                           wait_time: float = 6.0, name: str = "") -> bool:
-        """按文字点一下，再等 expect 到达；文字找不到就抛 CannotFindException（与原版一致）。"""
-        box = self.find_text(word, area=area)
+    def click_text_checked(self, word: str, expect, area=None, after_sleep: float = 0.0,
+                           wait_time: float = 6.0, name: str = "",
+                           expect_area=None) -> bool:
+        """按文字点一下，再等 expect 到达；文字找不到就抛 CannotFindException（与原版一致）。
+
+        ``area`` 是「找这个字在哪」的区域，``expect_area`` 是「等结果出现」的区域，两者可以不同。
+        """
+        box = self.find_text(word, area=area, crop=True)
         if box is None:
             raise CannotFindException(f"没读到「{word}」，无法点击")
         self.click(box, after_sleep=after_sleep, name=name or word)
-        return bool(self.wait_screen(expect, time_out=wait_time))
+        return bool(self.wait_screen(expect, time_out=wait_time,
+                                     area=expect_area,
+                                     crop=True if expect_area is not None else None))
 
-    def confirm_popup(self, texts, name: str = "", wait_time: float = 4.0) -> bool:
+    def confirm_popup(self, texts, name: str = "", wait_time: float = 4.0,
+                      area=None) -> bool:
         """等一句提示出现 → 点「确定」→ 等它消失；没弹直接返回 False。
 
         原版 ``confirm_popup((text,), name, wait_time)`` 的语义：只在弹出时动手。
+        ``area`` 给了就只在那一块里判「出现」和「消失」，轮询才不会整屏读。
         """
-        if not self.wait_screen(texts, time_out=wait_time):
+        crop = True if area is not None else None
+        if not self.wait_screen(texts, time_out=wait_time, area=area, crop=crop):
             return False
         self.click_popup_confirm(name or "弹窗确定")
-        self.wait_until(lambda: not self.has_any(texts), time_out=6.0)
+        self.wait_until(lambda: not self.has_any(texts, area=area, crop=crop), time_out=6.0)
         return True
 
     def confirm_if_popup(self, text: str, name: str = "", wait_time: float = 4.0) -> bool:

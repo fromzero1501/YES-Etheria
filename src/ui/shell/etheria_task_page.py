@@ -17,9 +17,23 @@ from PySide6.QtGui import QDrag
 from PySide6.QtWidgets import QWidget
 
 from src.tasks.etheria import one_key_order
+from src.ui.shell import task_page as _host
 from src.ui.shell import theme
 from src.ui.shell.data import CHILD_META, onetime_tasks, task_by_name
 from src.ui.shell.task_page import TaskPage, TaskRow, _Item
+
+#: 参数住在自己页上的两个伊瑟任务：这一页只留一张「去那边设定」的卡片，
+#: 不再展开 ConfigForm（2026-12-08 用户要求「配置项移到各自的页」）。
+_host.OWN_PAGES.update(
+    {
+        "GrimTask": ("dungeon", "副本挑战", "打哪个 boss、打几次、什么难度都在那里设定"),
+        "DungeonTask": (
+            "abyss",
+            "超异象狂潮",
+            "排除哪些 boss、允许哪些属性组合、特殊排除都在那里设定",
+        ),
+    }
+)
 
 #: 只有这个包里的任务算伊瑟脚本；Etheria 那批留在注册表里也不上这一页。
 PREFIX = "src.tasks.etheria."

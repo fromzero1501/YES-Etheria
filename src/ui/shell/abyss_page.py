@@ -22,6 +22,7 @@ import os
 from pathlib import Path
 
 from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QColor, QPalette
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QHeaderView,
@@ -31,9 +32,10 @@ from PySide6.QtWidgets import (
 )
 from qfluentwidgets import Action, ComboBox, RoundMenu, TableWidget
 
-from src.ui.shell import data, theme
+from src.ui.shell import actions, data, theme
+from src.ui.shell.config_form import ConfigForm
 from src.ui.shell.page import Page
-from src.ui.shell.widgets import Button, Card, Text, hbox, vbox
+from src.ui.shell.widgets import Button, Card, Separator, Text, hbox, vbox
 
 logger = logging.getLogger(__name__)
 
@@ -46,10 +48,29 @@ TASK_NAME = '超异象狂潮'
 CONF_SKIP_NAMES = '不打的boss名单'
 CONF_ALLOWED_THREE = '允许的三属性组合'
 CONF_EXCLUDES = '特殊排除'
+CONF_FORCE = '特殊指定'
+# 这两个由任务自己按默认值决定，不给面板改；「启用」是所有任务共有的开关
+HIDDEN_KEYS = ('页签', '副本名称', '启用')
+FORM_TITLE = '其余参数'
+
+# 输入框空白时的灰色占位提示：不可编辑、不计入保存值，一开始输入就消失。
+# 选中文字的底色：accent_soft 太接近底色看不出来，改用一眼可见的淡紫。
+SELECTION_FILL = {'light': '#cfc8ee', 'dark': '#4b4470'}
+SELECTION_INK = {'light': '#1f1d29', 'dark': '#f2f0fb'}
+
+
+PLACEHOLDERS = {
+    CONF_SKIP_NAMES: '示例：皮耶娜 莎朗',
+    CONF_ALLOWED_THREE: '示例：火水草 火水暗',
+    CONF_EXCLUDES: '示例：西尔维娅=火水草 玄骐=火水暗',
+    CONF_FORCE: '示例：莎朗 光特谛利=火水草',
+}
 
 MAX_ROWS = 200
 COLUMNS = ('完成时间', 'Boss', '配队', '得分')
 SCORE_COLUMN = 3
+BOSS_COLUMN = 1
+PRESET_COLUMN = 2
 REFRESH_MS = 3000
 EMPTY_TEXT = '还没有战绩记录。任务打一场就会在这里出现一行。'
 
@@ -221,7 +242,8 @@ class _TextEditor(QPlainTextEdit):
         edge = theme.color('line2').name()
         ink = theme.color('ink').name()
         accent = theme.color('primary').name()
-        soft = theme.color('accent_soft').name()
+        soft = SELECTION_FILL.get(theme.theme_mode(), SELECTION_FILL['light'])
+        soft_ink = SELECTION_INK.get(theme.theme_mode(), SELECTION_INK['light'])
         self.setFont(theme.body_font(self.font()))
         self.setStyleSheet(
             'QPlainTextEdit {'
@@ -231,7 +253,7 @@ class _TextEditor(QPlainTextEdit):
             ' padding: 6px 8px;'
             f' color: {ink};'
             f' selection-background-color: {soft};'
-            f' selection-color: {ink};'
+            f' selection-color: {soft_ink};'
             ' }'
             ' QPlainTextEdit:focus {'
             f' border-color: {accent};'
@@ -240,6 +262,11 @@ class _TextEditor(QPlainTextEdit):
             f' background-color: {fill};'
             ' }'
         )
+        palette = self.palette()
+        palette.setColor(QPalette.PlaceholderText, theme.color('ink3'))
+        palette.setColor(QPalette.Highlight, QColor(soft))
+        palette.setColor(QPalette.HighlightedText, QColor(soft_ink))
+        self.setPalette(palette)
 
     def focusOutEvent(self, event):  # noqa: N802 - Qt 接口
         super().focusOutEvent(event)
@@ -289,9 +316,18 @@ class AbyssPage(Page):
         self._score_filter = None
         self._empty = None
         self._count_label = None
+        self._form = None
+        self._form_box = None
+        self._form_layout = None
+        self._form_body = None
+        self._form_toggle = None
+        self._form_open = False
         self.table = None
         self._timer.setInterval(REFRESH_MS)
         self._build()
+        self.add_action(
+            Button('单独跑一次', 'secondary', 'play', on_click=self._run_once)
+        )
         theme.on_theme_changed(self, self._restyle_editors)
         self._sync_editors()
         self._reload(force=True)
@@ -309,9 +345,17 @@ class AbyssPage(Page):
         head.addWidget(Button('保存', 'secondary', on_click=self._save_all))
         box.addLayout(head)
 
-        self._add_editor(box, CONF_SKIP_NAMES, '排除 Boss', '多个用逗号或空格隔开')
+        self._add_editor(box, CONF_SKIP_NAMES, '不打的boss名单', '一行一个，也可用逗号或空格隔开')
         self._add_editor(box, CONF_ALLOWED_THREE, '允许的三属性组合', '一行一个，顺序随意')
         self._add_editor(box, CONF_EXCLUDES, '特殊排除', '一行一条「boss名=相性」，表格右键可直接加')
+        self._add_editor(box, CONF_FORCE, '特殊指定', '一行一条「boss名」或「boss名=相性」，命中就必打')
+
+        # 其余配置项（页签/协战目标/超时/体力…）由 ConfigForm 按 config_type 出标准行；
+        # 任务在页面构建时可能还没加载，所以先放一个空容器，refresh 时补建。
+        self._form_box = QWidget(board)
+        self._form_layout = vbox(self._form_box, (0, 0, 0, 0), 10)
+        box.addWidget(self._form_box)
+
         self.body.addWidget(board)
 
         records = Card()
@@ -364,6 +408,7 @@ class AbyssPage(Page):
         caption.addStretch(1)
         layout.addLayout(caption)
         editor = _TextEditor('', block)
+        editor.setPlaceholderText(PLACEHOLDERS.get(key, ''))
         editor.committed.connect(lambda text, k=key: self._save_key(k, text))
         layout.addWidget(editor)
         self._editors[key] = editor
@@ -439,8 +484,60 @@ class AbyssPage(Page):
         task = self.task()
         return getattr(task, 'config', None) if task is not None else None
 
+    def _ensure_form(self) -> None:
+        """任务到位后补建「其余参数」，默认收起；任务不在就什么都不加。"""
+        if self._form is not None or self._form_layout is None:
+            return
+        task = self.task()
+        if task is None:
+            return
+        keys = [
+            key for key in list(task.config)
+            if key not in self._editors and key not in HIDDEN_KEYS
+        ]
+        if not keys:
+            return
+        form = ConfigForm(task, keys=keys)
+        if form.is_empty():
+            form.deleteLater()
+            return
+
+        self._form_toggle = Button(
+            f'{FORM_TITLE}（{len(keys)} 项）', 'flat',
+            icon_name='chevron-right', size='sm', on_click=self._toggle_form,
+        )
+        row = hbox(None, (0, 10, 0, 0), 10)
+        row.addWidget(self._form_toggle)
+        row.addStretch(1)
+        row.addWidget(Text('改了马上生效', 'muted'))
+
+        self._form_body = QWidget()
+        col = vbox(self._form_body, (0, 8, 0, 0), 10)
+        col.addWidget(form)
+        foot = hbox(None, (0, 2, 0, 0), 12)
+        foot.addWidget(Button('恢复默认', 'ghost', size='sm', on_click=form.reset))
+        foot.addStretch(1)
+        col.addLayout(foot)
+        self._form_body.setVisible(False)
+
+        self._form_layout.addWidget(Separator())
+        self._form_layout.addLayout(row)
+        self._form_layout.addWidget(self._form_body)
+        self._form = form
+        self._form_open = False
+
+    def _toggle_form(self) -> None:
+        self._form_open = not self._form_open
+        if self._form_body is not None:
+            self._form_body.setVisible(self._form_open)
+        if self._form_toggle is not None:
+            self._form_toggle.set_icon_name(
+                'chevron-down' if self._form_open else 'chevron-right'
+            )
+
     def _sync_editors(self) -> None:
         """把配置里的当前值灌进三个框；正在编辑（有焦点）的框不动。"""
+        self._ensure_form()
         config = self._config()
         for key, editor in self._editors.items():
             if editor.hasFocus():
@@ -486,6 +583,15 @@ class AbyssPage(Page):
             self._say('「超异象狂潮」任务还没加载，改不了配置', 'warning')
 
     # --- 记录 ---
+
+    def _run_once(self) -> None:
+        """不入队，直接按任务自己的配置跑一次。"""
+        task = data.task_by_name(TASK_NAME)
+        if task is None:
+            self._say('任务还没加载好，稍后再试。', 'warning')
+            return
+        if actions.start(task, self.window()):
+            self._say('已开始：超异象狂潮', 'success')
 
     def refresh(self) -> None:
         self._sync_editors()
@@ -534,7 +640,11 @@ class AbyssPage(Page):
                     self.table.setItem(row, column, item)
                 elif item.text() != text:
                     item.setText(text)
-                if column == SCORE_COLUMN:
+                if column in (BOSS_COLUMN, PRESET_COLUMN):
+                    item.setTextAlignment(
+                        Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignVCenter
+                    )
+                elif column == SCORE_COLUMN:
                     item.setTextAlignment(
                         Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
                     )

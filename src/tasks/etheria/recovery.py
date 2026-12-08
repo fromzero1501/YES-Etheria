@@ -74,7 +74,7 @@ def recover_to_home(task, attempts: int = 3) -> bool:
         if home_now(task):
             return True
         try:
-            escape(after_sleep=0.8)
+            escape(after_sleep=0)
         except Exception:
             return False
     return home_now(task)

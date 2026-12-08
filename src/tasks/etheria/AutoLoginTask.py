@@ -228,7 +228,7 @@ class AutoLoginTask(EtheriaTaskMixin, EtheriaOneTimeTask):
                 self.tap_real(
                     BLANK_POINT[0],
                     BLANK_POINT[1],
-                    after_sleep=1.5,
+                    after_sleep=0,
                     name=f"点空白处（{tip}）",
                 )
                 self.sleep(POLL)

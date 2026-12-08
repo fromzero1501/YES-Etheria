@@ -111,7 +111,7 @@ REWARD_PANEL_TEXT = "竞技场奖励"
 REWARD_DOT_AREA = (0.268, 0.752, 0.306, 0.800)
 # 裁图识别区（crop=True）：采样 20261208_035342 实测
 REWARD_TITLE_AREA = (0.43, 0.11, 0.57, 0.21)      # 面板标题（16 帧，众数 0.4563,0.1468–0.5417,0.1937）
-REWARD_OVERLAY_AREA = (0.42, 0.80, 0.58, 0.98)    # 领奖遮罩底部「点击空白」（11 帧，两条高度 0.84–0.95）
+REWARD_OVERLAY_AREA = (0.40, 0.79, 0.62, 1.00)    # 领奖遮罩底部「点击空白处继续」（实测 y 0.82–0.95 两种高度）
 REWARD_DOT_MIN_PIXELS = 20
 REWARD_TAB_AREA = (0.10, 0.20, 0.92, 0.32)
 REWARD_TABS = ("每周挑战奖励", "冲段奖励", "段位奖励", "排名奖励")
@@ -119,7 +119,7 @@ REWARD_CLAIM_AREA = (0.50, 0.33, 0.99, 0.82)
 REWARD_CLAIM_TEXT = "领取"
 REWARD_CLAIM_MAX = 8
 REWARD_OVERLAY_TEXTS = ("获得物品", "点击空白")
-REWARD_BLANK = (0.246, 0.262)
+REWARD_BLANK = (0.500, 0.920)    # 领奖遮罩的真空白：弹窗底边 y≈0.83 以下、正中间
 REWARD_CLOSE_BTN = (0.841, 0.187)
 
 # 右上角「挑战次数」：纯数字、没有文字标签。只读顶部横带的右半
@@ -255,12 +255,12 @@ class ArenaTask(EtheriaTaskMixin, EtheriaOneTimeTask, PageLayer):
         """逐级退回主城：先认页，认得出是竞技场那两页就按它们的「返回」出口，其余交给 go_to_main_city。"""
         for _ in range(3):
             key = self.page_key()
-            if key == PAGE_MAIN or self.is_main():
+            if key == PAGE_MAIN:
                 return True
             page = PAGES.get(key)
             if page is None or "返回" not in page.exits:
                 break
-            if not self.take("返回", src=key, after_sleep=0.3):
+            if not self.take("返回", src=key, after_sleep=0):
                 self.log_warning(f"点「{page.name}」的返回没回上一页，改用 go_to_main_city 兜底")
                 break
         return self.go_to_main_city()
@@ -341,24 +341,24 @@ class ArenaTask(EtheriaTaskMixin, EtheriaOneTimeTask, PageLayer):
         quick = dict(samples=self.CHALLENGE_SAMPLES, min_hits=self.CHALLENGE_MIN_HITS,
                      trailing_hits=self.CHALLENGE_TRAILING_HITS, seed=seed)
         if hint is None:
-            return self._stable_box(lambda: self.find_exact("挑战"), "浮层「挑战」", **quick)
+            return self._stable_box(lambda: self.find_exact("挑战", area=(0.3376, 0.8261, 0.9612, 1.0000), crop=True), "浮层「挑战」", **quick)
         area = self.challenge_area(hint)
-        box = self._stable_box(lambda: self.find_exact("挑战", area=area),
+        box = self._stable_box(lambda: self.find_exact("挑战", area=area, crop=True),
                                "浮层「挑战」", **quick)
         if box is not None:
             return box
-        whole = self.find_exact("挑战")
+        whole = self.find_exact("挑战", area=(0.3376, 0.8261, 0.9612, 1.0000), crop=True)
         if whole is None:
             return None
         self.log_warning(f"浮层「挑战」超出 1/8 区域（整屏实测({whole.x:.0f},{whole.y:.0f})），退回整屏共识")
-        return self._stable_box(lambda: self.find_exact("挑战"), "浮层「挑战」", **quick)
+        return self._stable_box(lambda: self.find_exact("挑战", area=(0.3376, 0.8261, 0.9612, 1.0000), crop=True), "浮层「挑战」", **quick)
 
     def stable_opponent_x(self, index):
         """等对手卡列表停稳再取第 index 张卡的实测 x；读不全就重读，最后才退回固定坐标。"""
         prev = None
         seen = 0
         for attempt in range(1, STABLE_TRIES + 1):
-            boxes = [b for b in self.read_boxes(area=OPPONENT_LABEL_AREA, name="对手卡标签")
+            boxes = [b for b in self.read_boxes(area=OPPONENT_LABEL_AREA, name="对手卡标签", crop=True)
                      if "胜利积分" in (b.name or "")]
             boxes = sorted(boxes, key=lambda b: b.x)
             seen = len(boxes)
@@ -389,7 +389,7 @@ class ArenaTask(EtheriaTaskMixin, EtheriaOneTimeTask, PageLayer):
         """
         if not refresh and getattr(self, "_fight_count", None) is not None:
             return self._fight_count
-        boxes = list(self.read_boxes(area=FIGHT_COUNT_AREA, name="右上角次数") or [])
+        boxes = list(self.read_boxes(area=FIGHT_COUNT_AREA, name="右上角次数", crop=True) or [])
         boxes.sort(key=lambda b: -(b.x + b.width / 2.0))
         value = None
         for box in boxes:
@@ -424,9 +424,9 @@ class ArenaTask(EtheriaTaskMixin, EtheriaOneTimeTask, PageLayer):
             return True
         for attempt in range(1, 4):
             if attempt == 1:
-                self.tap_real(*LOBBY_BACK_BTN, after_sleep=0.3, name=f"选对手页返回大厅{attempt}")
+                self.tap_real(*LOBBY_BACK_BTN, after_sleep=0, name=f"选对手页返回大厅{attempt}")
             else:
-                self.click_rel(*LOBBY_BACK_BTN, after_sleep=0.3, name=f"选对手页返回大厅{attempt}")
+                self.click_rel(*LOBBY_BACK_BTN, after_sleep=0, name=f"选对手页返回大厅{attempt}")
             if self.wait_until(lambda: self.page_key() == PAGE_ARENA_LOBBY,
                                time_out=LOBBY_BACK_WAIT):
                 return True
@@ -439,7 +439,7 @@ class ArenaTask(EtheriaTaskMixin, EtheriaOneTimeTask, PageLayer):
 
     def opponent_card_x(self, index):
         """按当前屏实测的「胜利积分」标签算第 index 张卡中心 x。"""
-        boxes = [b for b in self.read_boxes(area=OPPONENT_LABEL_AREA, name="对手卡标签")
+        boxes = [b for b in self.read_boxes(area=OPPONENT_LABEL_AREA, name="对手卡标签", crop=True)
                  if "胜利积分" in (b.name or "")]
         boxes = sorted(boxes, key=lambda b: b.x)
         if len(boxes) < index:
@@ -452,7 +452,7 @@ class ArenaTask(EtheriaTaskMixin, EtheriaOneTimeTask, PageLayer):
 
     def popup_area_from_anchor(self):
         """以「防守阵容」标签为锚点算浮层按钮区（浮层跟着被点卡片左右移）。"""
-        box = self.find_text("防守阵容")
+        box = self.find_text("防守阵容", area=(0.4100, 0.2800, 0.5200, 0.3800), crop=True)
         if box is None:
             return None
         left = max(0, box.x - 80)
@@ -470,7 +470,7 @@ class ArenaTask(EtheriaTaskMixin, EtheriaOneTimeTask, PageLayer):
         time_out = POPUP_WAIT if time_out is None else float(time_out)
         deadline = time.monotonic() + time_out
         while True:
-            boxes = self.read_boxes(area=self.POPUP_WAIT_AREA, name="浮层读屏") or []
+            boxes = self.read_boxes(area=self.POPUP_WAIT_AREA, name="浮层读屏", crop=True) or []
             title = None
             challenge = None
             for box in boxes:
@@ -496,9 +496,9 @@ class ArenaTask(EtheriaTaskMixin, EtheriaOneTimeTask, PageLayer):
             x = self.stable_opponent_x(index)
             label = f"对手卡 {index}" if attempt == 0 else f"对手卡 {index}(重试)"
             if CARD_FOREGROUND_CLICK:
-                self.tap_real(x, OPPONENT_Y, after_sleep=0.15, name=label)
+                self.tap_real(x, OPPONENT_Y, after_sleep=0, name=label)
             else:
-                self.click_rel(x, OPPONENT_Y, after_sleep=0.15, name=label)
+                self.click_rel(x, OPPONENT_Y, after_sleep=0, name=label)
             hint, seen = self.wait_popup_challenge()
             if seen:
                 break
@@ -524,13 +524,13 @@ class ArenaTask(EtheriaTaskMixin, EtheriaOneTimeTask, PageLayer):
     def _popup_challenge_gone(self):
         """轮询「挑战」是否消失：消失=点进去了。"""
         return bool(self.wait_until(
-            lambda: self.find_exact("挑战") is None,
+            lambda: self.find_exact("挑战", area=(0.3376, 0.8261, 0.9612, 1.0000), crop=True) is None,
             time_out=self.POPUP_GONE_WAIT, settle_time=0))
 
     def click_popup_challenge(self, hint=None):
         """点浮层底部「挑战」；点完 1 秒判浮层是否消失，没消失就再点，一直循环到消失。"""
         if hint is None:
-            hint = self.find_exact("挑战")
+            hint = self.find_exact("挑战", area=(0.3376, 0.8261, 0.9612, 1.0000), crop=True)
         for attempt in range(1, self.POPUP_CHALLENGE_TRIES + 1):
             if self.stop_requested():
                 raise TaskDisabledException("用户停止")
@@ -546,7 +546,7 @@ class ArenaTask(EtheriaTaskMixin, EtheriaOneTimeTask, PageLayer):
             name = "浮层 挑战" if attempt == 1 else f"浮层 挑战(重试{attempt - 1})"
             self.log_info(f"第 {attempt} 次点浮层挑战：全屏实测({x:.0f},{y:.0f})")
             self.tap_real(x / self.frame_size()[0], y / self.frame_size()[1],
-                          after_sleep=0.15, name=name)
+                          after_sleep=0, name=name)
             if self._popup_challenge_gone():
                 self.log_info(f"浮层已消失（第 {attempt} 次点击生效）")
                 break
@@ -555,7 +555,7 @@ class ArenaTask(EtheriaTaskMixin, EtheriaOneTimeTask, PageLayer):
             self.dump_texts("浮层挑战连点仍未消失，当前屏幕文本")
             self.log_warning(f"浮层「挑战」点了 {self.POPUP_CHALLENGE_TRIES} 次都没反应，按次数已用完收工")
             raise OutOfAttempts(f"浮层「挑战」连点 {self.POPUP_CHALLENGE_TRIES} 次都没反应，按次数已用完处理")
-        if not self.wait_screen(PREP_TEXTS, time_out=self.LOAD_WAIT, area=self.PREP_AREA):
+        if not self.wait_screen(PREP_TEXTS, time_out=self.LOAD_WAIT, area=self.PREP_AREA, crop=True):
             self.dump_texts("浮层已关但没进战斗准备页，当前屏幕文本")
             raise CannotFindException("浮层「挑战」点了但没进战斗准备页")
 
@@ -567,7 +567,7 @@ class ArenaTask(EtheriaTaskMixin, EtheriaOneTimeTask, PageLayer):
             raise CannotFindException(f"开打前不在选对手页（实际「{self.page_name()}」）")
 
         self.pick_opponent(index)
-        if not self.wait_screen(PREP_TEXTS, time_out=self.LOAD_WAIT, area=self.PREP_AREA):
+        if not self.wait_screen(PREP_TEXTS, time_out=self.LOAD_WAIT, area=self.PREP_AREA, crop=True):
             self.dump_texts("没进战斗准备页，当前屏幕文本")
             raise CannotFindException("没有进入战斗准备页")
         self.log_info(f"进入准备页，页面层识别为「{self.page_name()}」")
@@ -587,7 +587,7 @@ class ArenaTask(EtheriaTaskMixin, EtheriaOneTimeTask, PageLayer):
             return
 
         self.log_info("快捷战斗是关，点开")
-        self.click_rel(SWITCH_ON_X, SWITCH_Y[0], after_sleep=0.15, name="快捷战斗 开")
+        self.click_rel(SWITCH_ON_X, SWITCH_Y[0], after_sleep=0, name="快捷战斗 开")
         state = self.read_switch_state()
         if state == "on":
             self.log_info("快捷战斗已打开")
@@ -651,13 +651,13 @@ class ArenaTask(EtheriaTaskMixin, EtheriaOneTimeTask, PageLayer):
         for index in range(1, LOADOUT_MODAL_MAX + 1):
             if not self.has_loadout_modal():
                 return clicked
-            box = self.find_exact(LOADOUT_CONFIRM_TEXT)
+            box = self.find_exact(LOADOUT_CONFIRM_TEXT, area=(0.5682, 0.5734, 0.6452, 0.6557), crop=True)
             if box is None:
                 self.log_warning("出现阵容不一致确认框，但没找到「确定」，改用 Esc 关掉")
                 self.tap_escape()
             else:
                 self.log_info(f"准备页出现阵容不一致确认框，点「确定」用上次的预设阵容（第 {index} 次）")
-                self.click(box, after_sleep=0.15, name=f"阵容确认-确定{index}")
+                self.click(box, after_sleep=0, name=f"阵容确认-确定{index}")
             clicked += 1
             self.sleep(0.2)
         if self.has_loadout_modal():
@@ -671,11 +671,11 @@ class ArenaTask(EtheriaTaskMixin, EtheriaOneTimeTask, PageLayer):
             # 确认框会盖住「战斗」按钮，点在遮罩上等于空点：每次点之前先清一遍
             self.dismiss_loadout_modal()
             label = "战斗" if attempt == 1 else f"战斗(重试{attempt - 1})"
-            box = self.find_exact("战斗", area=BATTLE_AREA)
+            box = self.find_exact("战斗", area=BATTLE_AREA, crop=True)
             if box:
-                self.click(box, after_sleep=0.15, name=label)
+                self.click(box, after_sleep=0, name=label)
             else:
-                self.click_rel(*BATTLE_BTN, after_sleep=0.15, name=f"{label}(兜底)")
+                self.click_rel(*BATTLE_BTN, after_sleep=0, name=f"{label}(兜底)")
 
             def settled():
                 names = self.screen_texts()
@@ -735,7 +735,7 @@ class ArenaTask(EtheriaTaskMixin, EtheriaOneTimeTask, PageLayer):
                 return True
             if key != PAGE_RESULT:
                 self.log_info(f"出现段位提升页（第 {index} 次），点空白继续")
-            self.click_rel(*RESULT_BLANK, after_sleep=0.2, name=f"结算点空白{index}")
+            self.click_rel(*RESULT_BLANK, after_sleep=0, name=f"结算点空白{index}")
             self.sleep(0.15)
             self.dismiss_upgrade()
         return self.page_key() == PAGE_OPPONENT_LIST
@@ -743,12 +743,12 @@ class ArenaTask(EtheriaTaskMixin, EtheriaOneTimeTask, PageLayer):
     def dismiss_upgrade(self):
         """段位提升页（UPGRADE / 段位提升）：没有按钮，点空白继续，可能连弹。"""
         for index in range(1, UPGRADE_MAX_DISMISS + 1):
-            if not self.has_any(UPGRADE_TEXTS):
+            if not self.has_text("段位提升", area=(0.3000, 0.0800, 0.7000, 0.3200), crop=True):
                 return index - 1
             self.log_info(f"出现段位提升页（第 {index} 次），点空白继续")
-            self.click_rel(*RESULT_BLANK, after_sleep=0.2, name=f"段位提升点空白{index}")
+            self.click_rel(*RESULT_BLANK, after_sleep=0, name=f"段位提升点空白{index}")
             self.sleep(0.2)
-        if self.has_any(UPGRADE_TEXTS):
+        if self.has_text("段位提升", area=(0.3000, 0.0800, 0.7000, 0.3200), crop=True):
             self.dump_texts("段位提升页没关掉，当前屏幕文本")
         return UPGRADE_MAX_DISMISS
 
@@ -814,7 +814,7 @@ class ArenaTask(EtheriaTaskMixin, EtheriaOneTimeTask, PageLayer):
 
     def open_reward_panel(self):
         for attempt in range(1, 3):
-            self.click_rel(*REWARD_ENTRY_BTN, after_sleep=0.15, name=f"大厅奖励入口{attempt}")
+            self.click_rel(*REWARD_ENTRY_BTN, after_sleep=0, name=f"大厅奖励入口{attempt}")
             if self.wait_until(lambda: self.has_text(REWARD_PANEL_TEXT, area=REWARD_TITLE_AREA, crop=True), time_out=8):
                 return True
             self.log_warning(f"点「奖励」后第 {attempt} 次没出现奖励面板")
@@ -827,7 +827,7 @@ class ArenaTask(EtheriaTaskMixin, EtheriaOneTimeTask, PageLayer):
             self.log_warning(f"找不到「{tab}」页签，跳过该页")
             return False
         self.log_info(f"切到「{tab}」页签（框中心 {box.x + box.width / 2:.0f},{box.y + box.height / 2:.0f}）")
-        self.click(box, after_sleep=0.2)
+        self.click(box, after_sleep=0)
         self.wait_found(lambda: self.has_text(REWARD_PANEL_TEXT, area=REWARD_TITLE_AREA, crop=True), 1.5)
         if not self.has_text(REWARD_PANEL_TEXT, area=REWARD_TITLE_AREA, crop=True):
             self.log_warning(f"切「{tab}」后奖励面板不见了")
@@ -837,12 +837,17 @@ class ArenaTask(EtheriaTaskMixin, EtheriaOneTimeTask, PageLayer):
     def claim_current_tab(self, tab):
         count = 0
         for index in range(1, REWARD_CLAIM_MAX + 1):
+            # 遮罩是半透明的，底下的「领取」照样能被 OCR 读出来；不清掉就会一直点在遮罩上
+            self.dismiss_reward_overlay()
+            if self.has_text("点击空白", area=REWARD_OVERLAY_AREA, crop=True):
+                self.log_warning(f"{tab}：领奖遮罩关不掉，停止点领取")
+                break
             box = self.find_exact(REWARD_CLAIM_TEXT, area=REWARD_CLAIM_AREA, crop=True)
             if not box:
                 break
             self.log_info(f"{tab}：第 {index} 次点「领取」（框中心 "
                           f"{box.x + box.width / 2:.0f},{box.y + box.height / 2:.0f}）")
-            self.click(box, after_sleep=0.2)
+            self.click(box, after_sleep=0)
             count += 1
             self.dismiss_reward_overlay()
         if count == 0:
@@ -851,18 +856,20 @@ class ArenaTask(EtheriaTaskMixin, EtheriaOneTimeTask, PageLayer):
 
     def dismiss_reward_overlay(self):
         for index in range(1, 4):
-            if not self.has_any(REWARD_OVERLAY_TEXTS, area=REWARD_OVERLAY_AREA, crop=True):
+            if not self.has_text("点击空白", area=REWARD_OVERLAY_AREA, crop=True):
                 return index - 1
-            self.click_rel(*REWARD_BLANK, after_sleep=0.2, name=f"领奖遮罩点空白{index}")
-            self.sleep(0.15)
-        if self.has_any(REWARD_OVERLAY_TEXTS, area=REWARD_OVERLAY_AREA, crop=True):
+            self.click_rel(*REWARD_BLANK, after_sleep=0, name=f"领奖遮罩点空白{index}")
+            if self.wait_until(lambda: not self.has_text("点击空白", area=REWARD_OVERLAY_AREA, crop=True),
+                               time_out=2.0, settle_time=0):
+                return index
+        if self.has_text("点击空白", area=REWARD_OVERLAY_AREA, crop=True):
             self.dump_texts("领奖遮罩没关掉，当前屏幕文本")
         return 3
 
     def close_reward_panel(self):
         if not self.has_text(REWARD_PANEL_TEXT, area=REWARD_TITLE_AREA, crop=True):
             return True
-        self.click_rel(*REWARD_CLOSE_BTN, after_sleep=0.15, name="关闭奖励面板")
+        self.click_rel(*REWARD_CLOSE_BTN, after_sleep=0, name="关闭奖励面板")
         if self.wait_until(lambda: not self.has_text(REWARD_PANEL_TEXT, area=REWARD_TITLE_AREA, crop=True), time_out=6):
             return True
         self.log_warning("点 X 没关掉奖励面板，改用 ESC")
@@ -873,20 +880,20 @@ class ArenaTask(EtheriaTaskMixin, EtheriaOneTimeTask, PageLayer):
     # ---------------- 刷新 ----------------
 
     def read_refresh_left(self, fallback):
-        box = self.find_text("刷新", area=REFRESH_AREA)
+        box = self.find_text("刷新", area=REFRESH_AREA, crop=True)
         if not box:
             return fallback
-        for hit in self.read_boxes(area=REFRESH_AREA, name="刷新次数") or []:
+        for hit in self.read_boxes(area=REFRESH_AREA, name="刷新次数", crop=True) or []:
             match = REFRESH_RE.search(hit.name or "")
             if match:
                 return int(match.group(1))
         return fallback
 
     def refresh_opponent(self):
-        box = self.find_text("刷新", area=REFRESH_AREA)
+        box = self.find_text("刷新", area=REFRESH_AREA, crop=True)
         if box:
-            self.click(box, after_sleep=0.15, name="刷新对手")
+            self.click(box, after_sleep=0, name="刷新对手")
         else:
-            self.click_rel(*REFRESH_BTN, after_sleep=0.15, name="刷新对手(兜底)")
-        if not self.wait_screen((LIST_HINT,), time_out=15, area=(0.25, 0.0, 0.78, 0.12)):
+            self.click_rel(*REFRESH_BTN, after_sleep=0, name="刷新对手(兜底)")
+        if not self.wait_screen((LIST_HINT,), time_out=15, area=(0.25, 0.0, 0.78, 0.12), crop=True):
             self.log_warning("点了刷新但没看到对手列表，继续按原样选对手")

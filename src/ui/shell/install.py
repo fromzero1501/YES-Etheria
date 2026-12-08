@@ -89,17 +89,25 @@ class Shell(QObject):
         from src.ui.shell.etheria_task_page import EtheriaTaskPage
         from src.ui.shell.dungeon_page import DungeonPage
         from src.ui.shell.abyss_page import AbyssPage
+        from src.ui.shell.task_log_page import TaskLogPage
         from src.ui.shell.sidebar import Sidebar
         # 2026-12-07 yesEtheria: MapPage/StoryPage/TalosPage/TradePage 不再导入——
         # 对应的侧栏项已隐藏，页面也不再构建。
 
         self.window = window
+        # 2026-12-08 yesEtheria: 任务日志的采集器从窗口起来就运行，不依赖
+        # 页面是否打开——否则页面没开过的那些运行，日志就丢了。
+        from src.ui import task_log
+
+        task_log.start(window)
         # 首页, 关于 and 使用说明 are built before the window shows; the rest
         # right after it showed, or at once when something asks for one
         # (Leo 2026-11-17 「啟動工具的速度可不可以再快一點」: they took 0.7 s).
         self.pages = LaterPages(self._add_later_page)
         self.pages["home"] = HomePage(self.open_task, self.navigate)
         self.pages.later("report", ReportPage)
+        # 2026-12-08 yesEtheria: 每次运行一份日志，按任务分段（采集器见 src/ui/task_log.py）。
+        self.pages.later("tasklog", TaskLogPage)
         self.pages.later(
             "daily",
             # 2026-12-07 yesEtheria: 任务设定改列伊瑟脚本（src.tasks.etheria），

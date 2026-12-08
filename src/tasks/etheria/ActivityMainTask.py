@@ -54,6 +54,7 @@ TRACK_AREA = (0.05, 0.76, 0.95, 0.96)
 SKIP_AREA = (0.85, 0.02, 1.0, 0.10)
 SKIP_POINT = (0.933, 0.050)
 CHALLENGE_AREA = (0.80, 0.71, 0.97, 0.83)
+CHALLENGE_ALT_AREA = (0.7778, 0.7646, 0.9544, 0.8816)   # 同一按钮的第二种排版落点
 CHALLENGE_POINT = (0.864, 0.767)
 FIGHT_AREA = (0.84, 0.80, 0.99, 0.91)
 FIGHT_POINT = (0.885, 0.859)
@@ -81,11 +82,18 @@ LOCKED_DIGITS = 3
 SKIP_TEXT = "跳过"
 POPUP_ANCHOR = "获得物品"
 POPUP_CONTINUE = "点击空白处继续"
+POPUP_TITLE_AREA = (0.4453, 0.1457, 0.5514, 0.2221)      # 结算弹窗顶部「获得物品」
+POPUP_CONTINUE_AREA = (0.4261, 0.8131, 0.5752, 0.9671)   # 底部「点击空白处继续」
 DETAIL_ANCHOR = "前往挑战"
 PREP_ANCHOR = "可上阵人数"
 FIGHT_TEXT = "战斗"
 RESULT_MAIN = "战斗统计"
 RESULT_SUB = "通关时长"
+# 结算页两个标记词位置差很远，各自量：战斗统计实测 (0.062,0.915)-(0.113,0.950) 6 帧众数 6，
+# 通关时长实测 (0.028,0.581)-(0.140,0.626) 7 帧众数 6。原来两处共用 (0.18,0.18,0.82,0.50)，
+# 两个词都不在里头，每次都要靠基类整帧重读兜底。
+RESULT_MAIN_AREA = (0.0400, 0.8900, 0.1400, 0.9700)
+RESULT_SUB_AREA = (0.0100, 0.5600, 0.1600, 0.6500)
 BATTLE_TEXTS = ("波次",)
 LOADING_TEXTS = ("SCRIPTS", "LOADING")
 
@@ -163,7 +171,8 @@ class ActivityMainTask(EtheriaTaskMixin, EtheriaOneTimeTask):
         cap = int(self.config.get(CONF_MAX_STAGE, 0) or 0)
         self.log_info(f"开始：最多打 {cap} 关（0=不限）"
                       + ("，剧情自动跳过" if self.config.get(CONF_SKIP_STORY, True) else "，剧情不跳过"))
-        self.go_to_main_city()
+        if not self.go_to_main_city():
+            raise CannotFindException("没能回到主城")
         self.open_battle_home()
         done = self.run_stages(cap)
         self.log_info(f"本次推进 {done} 关")
@@ -247,42 +256,61 @@ class ActivityMainTask(EtheriaTaskMixin, EtheriaOneTimeTask):
     def on_story_page(self):
         """剧情/对白页：右上角「跳过」。"""
         return self._box_in(re.compile(SKIP_TEXT), SKIP_AREA) is not None \
-            or self.has_text(SKIP_TEXT, area=SKIP_AREA)
+            or self.has_text(SKIP_TEXT, area=SKIP_AREA, crop=True)
+
+    def detail_panel_at_challenge(self):
+        """关卡详情面板：「前往挑战」在标准落点。"""
+        return self.has_text(DETAIL_ANCHOR, area=CHALLENGE_AREA, crop=True, name="判详情面板")
+
+    def detail_panel_at_alt(self):
+        """关卡详情面板：「前往挑战」在备用落点（同一按钮的第二种排版）。"""
+        return self.has_text(DETAIL_ANCHOR, area=CHALLENGE_ALT_AREA, crop=True, name="判详情面板(备用)")
 
     def on_detail_panel(self):
-        """关卡详情面板：「前往挑战」。"""
-        return self.has_text(DETAIL_ANCHOR, area=CHALLENGE_AREA) or self.has_text(DETAIL_ANCHOR)
+        """关卡详情面板：「前往挑战」在任一落点。
+
+        同一按钮两种排版、两块区域不重叠，只能各读一次。
+        """
+        return self.detail_panel_at_challenge() or self.detail_panel_at_alt()
 
     def on_prep_page(self):
         """配队/战斗准备页：「可上阵人数」。"""
-        return self.has_text(PREP_ANCHOR)
+        return self.has_text(PREP_ANCHOR, area=(0.0000, 0.0400, 0.4500, 0.2000), crop=True)
 
     def on_battle_ui(self):
         """打斗中：有「波次」且已经不是配队页。"""
-        return self.has_any(BATTLE_TEXTS) and not self.on_prep_page()
+        return self.has_any(BATTLE_TEXTS, area=(0.0468, 0.0188, 0.1125, 0.0858), crop=True) and not self.on_prep_page()
+
+    def result_main_visible(self):
+        """结算页：「战斗统计」（左下角）。"""
+        return self.has_text(RESULT_MAIN, area=RESULT_MAIN_AREA, crop=True, name="判结算页(主)")
+
+    def result_sub_visible(self):
+        """结算页：「通关时长」（左侧）。"""
+        return self.has_text(RESULT_SUB, area=RESULT_SUB_AREA, crop=True, name="判结算页(副)")
 
     def on_result_page(self):
-        """结算页（含入场动画态）。"""
-        return self.has_text(RESULT_MAIN) or self.has_text(RESULT_SUB)
+        """结算页（含入场动画态）：两个标签任一出现即算。"""
+        return self.result_main_visible() or self.result_sub_visible()
 
     def on_result_ready(self):
         """结算页完整态：等级/掉落/BattleID 都出来了，这时点才走得掉。"""
-        return self.has_text(RESULT_MAIN) and self.has_text(RESULT_SUB)
+        return self.result_main_visible() and self.result_sub_visible()
 
     def on_loading(self):
-        return self.has_any(LOADING_TEXTS)
+        return self.has_text("LOADING", area=(0.2200, 0.3200, 0.7800, 0.5100), crop=True)
 
     def on_hub(self):
         """异界奇遇记主页：中排「奋战之志」按钮 /「超级对对碰」。"""
         if self._box_in(re.compile(BATTLE_ENTRY), HUB_BATTLE_AREA) is not None:
             return True
-        return self.has_text(HUB_ANCHOR)
+        return self.has_text(HUB_ANCHOR, area=(0.7520, 0.5518, 0.8791, 0.6308), crop=True)
 
     def on_battle_home(self):
         """奋战之志主页：左侧信息区有「通关奖励」（或「奋战之志」标题），且不在剧情/详情/配队/结算页。"""
         if self.on_result_page() or self.on_detail_panel() or self.on_story_page() or self.on_prep_page():
             return False
-        if self.has_text(HOME_ANCHOR, area=HOME_INFO_AREA):
+        if self.has_text(HOME_ANCHOR, area=HOME_INFO_AREA, crop=True):
             return True
         return self._box_in(re.compile(BATTLE_ENTRY), HOME_INFO_AREA) is not None
 
@@ -314,16 +342,15 @@ class ActivityMainTask(EtheriaTaskMixin, EtheriaOneTimeTask):
             return True
         if self.on_hub():
             return self.enter_from_hub()
-        if not self.has_text(ACTIVITY_CARD, area=ACTIVITY_LIST_AREA):
-            if not self.is_main():
-                self.go_to_main_city()
+        if not self.has_text(ACTIVITY_CARD, area=ACTIVITY_LIST_AREA, crop=True):
+            # do_run 已经回主城并复核过（回不去会直接中断），这里不再判一次。
             box = self._box_in(re.compile("活动"), MAIN_ACTIVITY_AREA)
             if box is not None:
                 self._click_box_settled(box, "主城活动")
             else:
                 self.log_info("主城左列没读到「活动」，用兜底坐标点入口")
                 self._click_settled(*MAIN_ACTIVITY_POINT, name="主城活动(坐标)")
-            if not self._wait(lambda: self.has_text(ACTIVITY_CARD, area=ACTIVITY_LIST_AREA),
+            if not self._wait(lambda: self.has_text(ACTIVITY_CARD, area=ACTIVITY_LIST_AREA, crop=True),
                               HOME_WAIT, "活动页"):
                 self.dump_texts("没进活动页，当前屏幕文本")
                 raise CannotFindException("点「活动」后没看到活动列表")
@@ -536,9 +563,20 @@ class ActivityMainTask(EtheriaTaskMixin, EtheriaOneTimeTask):
 
     # ---------------- 弹窗 ----------------
 
+    def popup_title_visible(self):
+        """整屏提示弹窗：顶部标题「获得物品」。"""
+        return self.has_text(POPUP_ANCHOR, area=POPUP_TITLE_AREA, crop=True, name="判弹窗标题")
+
+    def popup_continue_visible(self):
+        """整屏提示弹窗：底部「点击空白处继续」。"""
+        return self.has_text(POPUP_CONTINUE, area=POPUP_CONTINUE_AREA, crop=True, name="判弹窗继续")
+
     def popup_open(self):
-        return (self.has_text(POPUP_ANCHOR)
-                or self.has_text(POPUP_CONTINUE))
+        """整屏提示弹窗在：标题或底部提示任一出现。
+
+        两块区域上下分离、不重叠，只能各读一次。
+        """
+        return self.popup_title_visible() or self.popup_continue_visible()
 
     def close_reward_popup(self, label, gap=None):
         """「获得物品 / 章节完成」这类整屏提示：读到就点空白，直到它消失。"""
@@ -586,7 +624,7 @@ class ActivityMainTask(EtheriaTaskMixin, EtheriaOneTimeTask):
                 return False
             if self.on_result_page():
                 return True
-            if self.has_any(BATTLE_POPUP_TEXTS):
+            if self.has_any(BATTLE_POPUP_TEXTS, area=(0.2000, 0.5500, 0.8000, 0.8200), crop=True):
                 confirms += 1
                 self.click_popup_confirm(f"{label} 战前确认(第{confirms}次)")
                 continue

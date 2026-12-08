@@ -51,8 +51,10 @@ TAB_JISHI_POINT = (0.805, 0.269)
 
 # 一键领取按钮（纪事页 / 赠礼页同位置）
 CLAIM_BTN_POINT = (0.879, 0.818)
+# 「一键领取」文本框实测 (0.8616,0.8123)-(0.9086,0.8472)（采样 pass_page 1510x831），两侧外扩
+CLAIM_BTN_AREA = (0.8400, 0.8000, 0.9400, 0.8600)
 # 纪事页右侧「领取 / 未完成」那一列：只在这一列找整词「领取」
-CLAIM_COL = (0.84, 0.30, 0.95, 0.72)
+CLAIM_COL = (0.68, 0.28, 0.96, 0.74)
 # 关奖励弹窗的落点：页面底部正中，两页都是空白
 POPUP_DISMISS_POINT = (0.500, 0.900)
 # 通行证页左上返回
@@ -63,7 +65,8 @@ BACK_BTN = (0.081, 0.053)
 PASS_TEXT = "通行证"
 # 通行证页独有文案（OCR 稳定 1.00，其余页面为 0 次）
 PASS_PAGE_HINTS = ("解锁尊享",)
-PASS_ANCHOR = "一键领取"
+# 按钮印的是「一键领取」，但 OCR 常把首字漏掉读成「键领取」，故判据取后半段
+PASS_ANCHOR = "键领取"
 POPUP_HINTS = ("获得物品", "点击空白处继续")
 # 领完时屏中央闪一句提示（可能一闪而过，只当软信号）
 ALL_CLAIMED_TEXT = "已全部领"
@@ -167,12 +170,12 @@ class PassTask(EtheriaTaskMixin, EtheriaOneTimeTask):
         if self.menu_open():
             return True
         self.pause_beat()
-        self.click_rel(*MENU_BTN, after_sleep=0.15, name="右上菜单")
+        self.click_rel(*MENU_BTN, after_sleep=0, name="右上菜单")
         if self.wait_found(self.menu_open, time_out=MENU_WAIT):
             return True
         # 上一轮可能本来开着、被这一下关掉了：再点一次
         self.log_info("菜单没展开，再点一次右上菜单按钮")
-        self.click_rel(*MENU_BTN, after_sleep=0.15, name="右上菜单(重试)")
+        self.click_rel(*MENU_BTN, after_sleep=0, name="右上菜单(重试)")
         if self.wait_found(self.menu_open, time_out=MENU_WAIT):
             return True
         self.dump_texts("菜单没展开，当前屏幕文本")
@@ -198,11 +201,11 @@ class PassTask(EtheriaTaskMixin, EtheriaOneTimeTask):
     def enter_pass(self) -> bool:
         if self.pass_page_open():
             return True
-        if self.click_text(PASS_TEXT, area=MENU_AREA, after_sleep=0.15, name="通行证"):
+        if self.click_text(PASS_TEXT, area=MENU_AREA, after_sleep=0, name="通行证"):
             pass
         else:
             self.log_info("菜单里没读到「通行证」，用兜底坐标")
-            self.click_rel(*PASS_CELL_POINT, after_sleep=0.15, name="通行证(坐标)")
+            self.click_rel(*PASS_CELL_POINT, after_sleep=0, name="通行证(坐标)")
         if self.wait_found(self.pass_page_open, time_out=PAGE_WAIT):
             return True
         self.dump_texts("没进通行证页，当前屏幕文本")
@@ -210,10 +213,10 @@ class PassTask(EtheriaTaskMixin, EtheriaOneTimeTask):
 
     def go_tab(self, text: str, point, name: str) -> bool:
         """切页签：已在该页签时点它也无副作用。"""
-        if self.click_text(text, area=PASS_TAB_AREA, after_sleep=0.15, name=name):
+        if self.click_text(text, area=PASS_TAB_AREA, after_sleep=0, name=name):
             return True
         self.log_info(f"页签行没读到「{text}」，用兜底坐标")
-        return self.click_rel(*point, after_sleep=0.15, name=f"{name}(坐标)")
+        return self.click_rel(*point, after_sleep=0, name=f"{name}(坐标)")
 
     # ---------------- 领取 ----------------
 
@@ -226,7 +229,7 @@ class PassTask(EtheriaTaskMixin, EtheriaOneTimeTask):
             if need_claimable and not self.has_claimable():
                 self.log_info(f"{label}：右列已经没有「领取」，不点了")
                 break
-            if self.has_text(ALL_CLAIMED_TEXT):
+            if self.has_text(ALL_CLAIMED_TEXT, area=(0.4400, 0.4600, 0.5600, 0.5500), crop=True):
                 self.log_info(f"{label}：屏幕提示已全部领取，收工")
                 break
 
@@ -252,26 +255,26 @@ class PassTask(EtheriaTaskMixin, EtheriaOneTimeTask):
 
     def has_claimable(self) -> bool:
         """纪事页右列是否还有可点的「领取」；只认整词，避免命中「一键领取」。"""
-        return self.has_exact("领取", area=CLAIM_COL)
+        return self.has_exact("领取", area=CLAIM_COL, crop=True)
 
     def click_claim(self) -> bool:
         self.pause_beat()
-        if self.click_text(PASS_ANCHOR, area=RIGHT_BOTTOM, after_sleep=0.2,
+        if self.click_text(PASS_ANCHOR, area=CLAIM_BTN_AREA, after_sleep=0,
                            name="一键领取", beat=False):
             return True
-        return self.click_rel(*CLAIM_BTN_POINT, after_sleep=0.2, name="一键领取(坐标)")
+        return self.click_rel(*CLAIM_BTN_POINT, after_sleep=0, name="一键领取(坐标)")
 
     def popup_open(self, frame=None) -> bool:
-        return self.has_any(POPUP_HINTS, frame=frame)
+        return self.has_text("获得物品", frame=frame, area=(0.4453, 0.1457, 0.5514, 0.2221), crop=True)
 
     def dismiss_popup(self) -> bool:
         """点掉奖励弹窗；一次没关掉就补按一次（同一个 press_and_confirm，不手写第二份重试）。"""
-        box = self.find_text("点击空白处继续")
+        box = self.find_text("点击空白处继续", area=(0.4261, 0.8131, 0.5752, 0.9671), crop=True)
 
         def press():
             if box is not None:
-                return self.click(box, after_sleep=0.15, name="关奖励弹窗")
-            return self.click_rel(*POPUP_DISMISS_POINT, after_sleep=0.15,
+                return self.click(box, after_sleep=0, name="关奖励弹窗")
+            return self.click_rel(*POPUP_DISMISS_POINT, after_sleep=0,
                                   name="关奖励弹窗(兜底)")
 
         outcome = self.press_and_confirm(
@@ -289,13 +292,13 @@ class PassTask(EtheriaTaskMixin, EtheriaOneTimeTask):
         for _ in range(4):
             if self.menu_open():
                 self.pause_beat()
-                self.click_rel(*MENU_CLOSE_POINT, after_sleep=0.15, name="关菜单")
+                self.click_rel(*MENU_CLOSE_POINT, after_sleep=0, name="关菜单")
                 self.sleep(0.2)
                 continue
             if self.is_main():
                 return True
             self.pause_beat(0.6)
-            self.click_rel(*BACK_BTN, after_sleep=0.15, name="返回")
+            self.click_rel(*BACK_BTN, after_sleep=0, name="返回")
             # 返回动画结束就立刻走，动画慢也不会误判成「没回到主城」
             if self.wait_found(self.is_main, time_out=RETURN_WAIT):
                 return True

@@ -117,11 +117,6 @@ SLOW_STEPS = 200          # 慢速细拖：每步约 2–3 px，全程约 3.2 s
 SLOW_GAP = 0.016
 ABS_STEPS = 60            # 绝对坐标注入：60 个归一化绝对点
 
-KNOWN_TAGS = (
-    "新赛季前瞻", "异界奇遇记", "异象试锋芒", "自异界的来访者", "原质突破", "源器工坊",
-    "盈满的挽留", "异星通行证", "源格觉醒", PIG_TAG, "源器回收协议", "回归邀约", "超链之邀",
-)
-
 # ---------------- 节奏 ----------------
 CLICK_GAP = 0.6
 CLAIM_GAP = 0.7
@@ -136,6 +131,7 @@ STUCK_ROUNDS = 3
 EMPTY_ROUNDS = 3
 PIG_WAIT = 8.0
 HOME_WAIT = 8.0
+ACTIVITY_OPEN_WAIT = 4.0  # 主城点「活动」到活动页实测 1–2 秒（2026-12-08 22:05 日志）；留一倍余量
 POLL = 0.4
 
 
@@ -224,7 +220,7 @@ class PigTask(EtheriaTaskMixin, EtheriaOneTimeTask):
         flag = getattr(self, "stopped", None)
         return bool(flag) if isinstance(flag, bool) else False
 
-    def tap_real(self, x: float, y: float, after_sleep: float = 0.4, name: str = "") -> bool:
+    def tap_real(self, x: float, y: float, after_sleep: float = 0.0, name: str = "") -> bool:
         """前台真实鼠标点一下（原版 tap_real 的对等物）。"""
         ok = False
         try:
@@ -254,7 +250,7 @@ class PigTask(EtheriaTaskMixin, EtheriaOneTimeTask):
         value = self.config.get(CONF_CLICK)
         return value if value in CLICK_LABELS else CLICK_LABELS[0]
 
-    def tap_fast(self, x: float, y: float, after_sleep: float = 0.15, name: str = "") -> bool:
+    def tap_fast(self, x: float, y: float, after_sleep: float = 0.0, name: str = "") -> bool:
         """按配置项选点击链路：默认直接真鼠标（快），稳档仍走 tap_real 那条完整阶梯。"""
         if self.click_pref() == CLICK_LABELS[0]:
             return self.tap_hard(x, y, after_sleep=after_sleep, name=name)
@@ -270,13 +266,19 @@ class PigTask(EtheriaTaskMixin, EtheriaOneTimeTask):
                                time_out=time_out - POPUP_QUICK_WAIT)
 
     def popup_tip_visible(self) -> bool:
-        return self.find_text("点击空白处继续", area=POPUP_TIP_AREA) is not None
+        return self.find_text("点击空白处继续", area=POPUP_TIP_AREA, crop=True) is not None
 
     # ---------------- 认页 ----------------
 
-    def on_activity_page(self) -> bool:
-        names = self.text_names(area=ACTIVITY_LIST_AREA, name="读活动列表", crop=True)
-        return any(tag in name for tag in KNOWN_TAGS for name in names)
+    def main_activity_gone(self) -> bool:
+        """主城左侧的「活动」入口是不是已经不在了。
+
+        这一个词就是「离开主城」的唯一判据（单词 + 固定区域，准则 1.1）。
+        2026-12-08 22:05 的故障：原来拿 `PIG_TAG`（鸿运金猪）判「点活动后进没进活动页」，
+        可活动列表首屏只到「盈满的挽留」，鸿运金猪在下面必须滑动才可见 ——
+        判据恒假，三个落点全试一遍都报「没看到活动标签」，直接抛错，一次都没滑。
+        """
+        return self.find_text("活动", area=MAIN_ACTIVITY_AREA, crop=True) is None
 
     def ticket_rows(self):
         """右侧任务行：[(行名, 行名中心 y)]，按 y 从小到大。领掉的行会沉到底部。"""
@@ -368,11 +370,11 @@ class PigTask(EtheriaTaskMixin, EtheriaOneTimeTask):
         右侧任务行、「剩余时间」、「砸开金猪」。不要用「右半屏有多少条文字」这类弱判据
         —— 活动页右半屏也有文字，会把「还没进活动页」当成「已在金猪页」直接开领票。
         """
-        if self.find_text("砸一下") is not None:
+        if self.find_text("砸一下", area=(0.4000, 0.6500, 0.5000, 0.7500), crop=True) is not None:
             return True
         if self.ticket_rows():
             return True
-        if self.find_text("剩余时间", area=PIG_HEAD_AREA) is not None:
+        if self.find_text("剩余时间", area=PIG_HEAD_AREA, crop=True) is not None:
             return True
         return self.find_text("砸开金猪", area=PIG_SLOGAN_AREA, crop=True) is not None
 
@@ -385,10 +387,10 @@ class PigTask(EtheriaTaskMixin, EtheriaOneTimeTask):
         if self.on_pig_page():
             self.log_info("已经在鸿运金猪页")
             return
-        if not self.on_activity_page():
+        if not self.main_activity_gone():
             self.click_activity_entry()
-        if not self.on_activity_page():
-            self.dump_texts("点「活动」后没看到活动列表，当前屏幕文本")
+        if not self.main_activity_gone():
+            self.dump_texts("点「活动」后主城入口仍在，当前屏幕文本")
             raise CannotFindException("点「活动」后没进活动页")
         self.scroll_to_pig()
         self.click_pig_tag()
@@ -399,18 +401,23 @@ class PigTask(EtheriaTaskMixin, EtheriaOneTimeTask):
     def click_activity_entry(self) -> None:
         """入口不赌一个落点：图标固定点 → 文字框中心 → 文字上方图标位，依次试。"""
         candidates = [("图标固定点", MAIN_ACTIVITY_POINT)]
-        box = self.find_text("活动", area=MAIN_ACTIVITY_AREA)
+        box = self.find_text("活动", area=MAIN_ACTIVITY_AREA, crop=True)
         if box is not None:
             cx, cy = self._rel_center(box)
             candidates.append(("文字框中心", (cx, cy)))
             candidates.append(("文字上方图标位", (cx, max(0.05, cy - ACTIVITY_ICON_DY))))
         for label, (px, py) in candidates:
-            self.tap_real(px, py, after_sleep=0.2, name=f"主城活动({label})")
-            if self.wait_found(lambda: self.has_any(KNOWN_TAGS, area=ACTIVITY_LIST_AREA),
-                               time_out=HOME_WAIT):
+            self.tap_real(px, py, after_sleep=0, name=f"主城活动({label})")
+            if self.wait_found(self.main_activity_gone, time_out=ACTIVITY_OPEN_WAIT):
                 self.log_info(f"点「活动」({label}) 后进了活动页")
+                names = self.text_names(area=ACTIVITY_LIST_AREA, name="读活动列表", crop=True)
+                if not names:
+                    # 判据只证明主城入口不在了；左列一个字没读到时留一条痕，滑不动时好归因
+                    self.log_warning("活动页左列没读到任何文字，按已进入处理（下一步滑动会兜底）")
+                else:
+                    self.log_info(f"活动列表首屏：{names}")
                 return
-            self.log_warning(f"点「活动」({label}) 后没看到活动标签，换下一个落点")
+            self.log_warning(f"点「活动」({label}) 后主城入口还在，换下一个落点")
         self.dump_texts("点「活动」三个落点都没进活动页，当前屏幕文本")
         raise CannotFindException("点「活动」后没进活动页")
 
@@ -619,7 +626,7 @@ class PigTask(EtheriaTaskMixin, EtheriaOneTimeTask):
             else:
                 x, y, spot = 0.13, found_y, "卡片缩略图"
             before = self.screen_signature()
-            self.tap_real(x, y, after_sleep=0.15, name=f"鸿运金猪标签（{spot}，第{attempt}次）")
+            self.tap_real(x, y, after_sleep=0, name=f"鸿运金猪标签（{spot}，第{attempt}次）")
             moved = self.screen_changed(before)
             if moved is False:
                 self.log_info(f"点「鸿运金猪」标签（{spot}）后画面没变：这一下没点到东西")
@@ -765,7 +772,7 @@ class PigTask(EtheriaTaskMixin, EtheriaOneTimeTask):
             if self.is_main():
                 self.log_info("已经回到主城")
                 return True
-            self.tap_real(*BACK_POINT, after_sleep=0.3, name=f"返回(第{attempt}次)")
+            self.tap_real(*BACK_POINT, after_sleep=0, name=f"返回(第{attempt}次)")
             if self.wait_found(self.is_main, time_out=4.0):
                 self.log_info("已回到主城")
                 return True

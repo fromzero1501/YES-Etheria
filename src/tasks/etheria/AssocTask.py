@@ -122,6 +122,7 @@ MUTUAL_HINTS = ("共助面板", "MUTUAL AID")
 # 入口文案容错：OCR 会把「共助」读成「互助」
 MUTUAL_ENTRY_TEXT = re.compile("协会[共互]助")
 WISH_MODAL_HINT = "选择一种数据模因发布祈愿"
+WISH_MODAL_AREA = (0.05, 0.00, 0.22, 0.08)  # 18 帧实测（众数 12 次）  # 祈愿弹窗整块（粗框，靠 reread 兜底）
 BOSS_HINTS = ("剩余能量", "前往挑战")
 PREP_HINTS = ("可上阵人数", "波次")
 TEAM_HINTS = ("选择编队", "预设阵容")
@@ -216,8 +217,10 @@ class AssocTask(EtheriaTaskMixin, EtheriaOneTimeTask):
         for _ in range(4):
             if self.is_main():
                 return True
-            if self.has_any(BACK_HINTS):
-                self.click_rel(BACK_BUTTON[0], BACK_BUTTON[1], after_sleep=0.3, name="左上返回")
+            # 只认「共助面板」：它是本流程唯一稳定出现的子页标题。
+            # 万一还停在锚点勘测/全球赛/选择编队，循环会 break 交给 go_to_main_city 兜底。
+            if self.has_text("共助面板", area=(0.1300, 0.0000, 0.2800, 0.1000), crop=True):
+                self.click_rel(BACK_BUTTON[0], BACK_BUTTON[1], after_sleep=0, name="左上返回")
                 continue
             break
         return self.go_to_main_city()
@@ -230,21 +233,22 @@ class AssocTask(EtheriaTaskMixin, EtheriaOneTimeTask):
         「协会全球赛」在主城顶栏也有，单靠它会在主城就把这页当成协会主页，
         于是跳过底栏导航、继续在错页面上找「协会共助」。
         """
-        if self.has_any(ASSOC_HINTS):
+        if self.has_any(ASSOC_HINTS, area=(0.0600, 0.3500, 0.2600, 0.4400), crop=True):
             return True
-        return self.has_any(ASSOC_LOOSE_HINTS) and self.has_any(ASSOC_ENTRY_HINTS)
+        # 兜底只认「协会共助」这一个入口：主判据「成员人数」在绝大多数帧已先命中。
+        return self.has_text("锚点勘测", area=(0.8353, 0.3784, 0.9552, 0.4630), crop=True) and self.has_text("协会共助", area=(0.8472, 0.6333, 0.9599, 0.7251), crop=True)
 
     def enter_assoc(self):
         """主城 → 超链协会；点了没反应会重点一次（底栏文字 → 坐标兜底）。"""
         if self._in_assoc_home():
             return
         try:
-            ok = self.click_text_checked("超链协会", ASSOC_ARRIVED, area=BOTTOM_NAV, after_sleep=0.15)
+            ok = self.click_text_checked("超链协会", ASSOC_ARRIVED, area=BOTTOM_NAV, after_sleep=0)
         except CannotFindException:
             ok = False
         if not ok:
             ok = self.click_rel_checked(MAIN_ASSOC_TAB[0], MAIN_ASSOC_TAB[1], ASSOC_ARRIVED,
-                                        after_sleep=0.15, name="底栏 超链协会(兜底)")
+                                        after_sleep=0, name="底栏 超链协会(兜底)", expect_area=(0.0000, 0.0400, 1.0000, 0.6000))
         if not ok:
             self.dump_texts("进协会失败，当前屏幕文本")
             raise CannotFindException("没有进入协会主页")
@@ -267,20 +271,20 @@ class AssocTask(EtheriaTaskMixin, EtheriaOneTimeTask):
         """卡片上出现「可领取」就去点，领完（或弹奖励框）继续；没有就立刻返回。"""
         claimed = 0
         for _ in range(rounds):
-            box = self.find_text(CLAIM_TEXT, area=WISH_SLOT_AREA)
+            box = self.find_text(CLAIM_TEXT, area=WISH_SLOT_AREA, crop=True)
             if not box:
                 break
-            self.click(box, after_sleep=0.15, name="可领取")
+            self.click(box, after_sleep=0, name="可领取")
             claimed += 1
             # 全屏「获得物品」遮罩：点空白处继续，然后等回到共助面板
-            if self.wait_screen(CLAIM_HINTS, time_out=4):
-                confirm = self.find_exact("确定", area=POPUP_CONFIRM_AREA)
+            if self.wait_screen(CLAIM_HINTS, time_out=4, area=(0.4453, 0.1457, 0.5514, 0.2221), crop=True):
+                confirm = self.find_exact("确定", area=POPUP_CONFIRM_AREA, crop=True)
                 if confirm:
-                    self.click(confirm, after_sleep=0.15, name="领取确定")
+                    self.click(confirm, after_sleep=0, name="领取确定")
                 else:
-                    self.click_rel(RESULT_BLANK[0], RESULT_BLANK[1], after_sleep=0.15,
+                    self.click_rel(RESULT_BLANK[0], RESULT_BLANK[1], after_sleep=0,
                                    name="点击空白处继续")
-                if not self.wait_screen(MUTUAL_HINTS + (WISH_DONE_TEXT,), time_out=8):
+                if not self.wait_screen(MUTUAL_HINTS + (WISH_DONE_TEXT,), time_out=8, area=(0.2800, 0.1000, 0.7200, 0.7200), crop=True):
                     self.log_warning("领奖后没回到共助面板，继续下一步")
         if claimed:
             self.log_info(f"领取助力奖励 {claimed} 次")
@@ -289,43 +293,43 @@ class AssocTask(EtheriaTaskMixin, EtheriaOneTimeTask):
         return claimed
 
     def open_mutual_panel(self):
-        if self.has_any(MUTUAL_HINTS):
+        if self.has_text("共助面板", area=(0.1300, 0.0000, 0.2800, 0.1000), crop=True):
             return
         try:
             ok = self.click_text_checked(MUTUAL_ENTRY_TEXT, MUTUAL_HINTS,
-                                         area=MUTUAL_ENTRY_AREA, after_sleep=0.15,
+                                         area=MUTUAL_ENTRY_AREA, after_sleep=0,
                                          name="协会共助")
         except CannotFindException:
             ok = False
         if not ok:
             ok = self.click_rel_checked(MUTUAL_ENTRY[0], MUTUAL_ENTRY[1], MUTUAL_HINTS,
-                                        after_sleep=0.15, name="协会共助(兜底)")
+                                        after_sleep=0, name="协会共助(兜底)", expect_area=(0.2800, 0.1000, 0.7200, 0.7200))
         if not ok:
             self.dump_texts("进共助面板失败，当前屏幕文本")
             raise CannotFindException("没有进入协会共助面板")
 
     def publish_wish(self, attr, char):
         """点空槽 → 选属性 → 选角色卡 → 确认祈愿。今天已经祈愿过（槽里已有卡）就跳过。"""
-        slot = self.find_text("点击发布祈愿模组", area=WISH_SLOT_AREA)
+        slot = self.find_text("点击发布祈愿模组", area=WISH_SLOT_AREA, crop=True)
         if not slot:
-            if self.has_text(WISH_DONE_TEXT):
+            if self.has_text(WISH_DONE_TEXT, area=(0.1800, 0.2800, 0.8200, 0.7200), crop=True):
                 self.log_info("卡片显示「今日愿望已达成」，跳过发布，直接去助力")
             else:
                 self.log_info("共助面板已有祈愿卡（今天已祈愿过），跳过发布，直接去助力")
             return False
 
-        self.click(slot, after_sleep=0.15, name="发布祈愿模组")
+        self.click(slot, after_sleep=0, name="发布祈愿模组")
 
         # 弹窗没出来大概率是这一下被吞了：再点一次同一张空槽
-        if not self.wait_screen((WISH_MODAL_HINT,), time_out=6):
+        if not self.wait_screen((WISH_MODAL_HINT,), time_out=6, area=WISH_MODAL_AREA, crop=True):
             self.log_warning("祈愿弹窗没出来，再点一次空槽")
-            self.click(slot, after_sleep=0.15, name="发布祈愿模组(重试)")
-        if not self.wait_screen((WISH_MODAL_HINT,), time_out=8):
+            self.click(slot, after_sleep=0, name="发布祈愿模组(重试)")
+        if not self.wait_screen((WISH_MODAL_HINT,), time_out=8, area=WISH_MODAL_AREA, crop=True):
             self.dump_texts("祈愿弹窗没出来，当前屏幕文本")
             raise CannotFindException("没有弹出「选择一种数据模因发布祈愿」")
 
         self.log_info(f"选属性 {attr}")
-        self.click_rel(ATTR_ICON_X, ATTR_ICON_Y[attr], after_sleep=0.15, name=f"属性 {attr}")
+        self.click_rel(ATTR_ICON_X, ATTR_ICON_Y[attr], after_sleep=0, name=f"属性 {attr}")
 
         if not self.pick_wish_card(char):
             self.dump_texts(f"等不到角色卡「{char}」，当前屏幕文本")
@@ -338,7 +342,7 @@ class AssocTask(EtheriaTaskMixin, EtheriaOneTimeTask):
             return False
 
         if not self.click_rel_checked(WISH_CONFIRM_BTN[0], WISH_CONFIRM_BTN[1], MUTUAL_HINTS,
-                                      wait_time=8, after_sleep=0.15, name="确认祈愿"):
+                                      wait_time=8, after_sleep=0, name="确认祈愿", expect_area=(0.2800, 0.1000, 0.7200, 0.7200)):
             self.dump_texts("确认祈愿后没回共助面板，当前屏幕文本")
             self.log_warning("确认祈愿后没回到共助面板，退回协会大厅继续后面的步骤")
             return False
@@ -349,7 +353,7 @@ class AssocTask(EtheriaTaskMixin, EtheriaOneTimeTask):
         keywords = [char, char[:-1]] if len(char) > 2 else [char]
         deadline = time.time() + time_out
         while not self.stop_requested() and time.time() < deadline:
-            boxes = self.read_boxes(area=WISH_GRID_AREA, name="读祈愿网格") or []
+            boxes = self.read_boxes(area=WISH_GRID_AREA, name="读祈愿网格", crop=True) or []
             for keyword in keywords:
                 box = next((b for b in boxes if keyword in (getattr(b, "name", "") or "")), None)
                 if box:
@@ -370,7 +374,7 @@ class AssocTask(EtheriaTaskMixin, EtheriaOneTimeTask):
         """
         if not char:
             self.log_warning("没有配置祈愿角色，按第一张卡发布")
-            self.click_rel(WISH_FIRST_CARD[0], WISH_FIRST_CARD[1], after_sleep=0.25,
+            self.click_rel(WISH_FIRST_CARD[0], WISH_FIRST_CARD[1], after_sleep=0,
                            name="祈愿卡(第一张)")
             return True
         box, keyword = self.wait_wish_card(char)
@@ -378,14 +382,14 @@ class AssocTask(EtheriaTaskMixin, EtheriaOneTimeTask):
             return False
         if keyword != char:
             self.log_info(f"「{char}」按关键字「{keyword}」命中（OCR 可能漏了末字）")
-        self.click(box, after_sleep=0.25, name=f"祈愿角色 {keyword}")
+        self.click(box, after_sleep=0, name=f"祈愿角色 {keyword}")
         return True
 
     def wait_modal_closed(self, time_out=3.0):
         """轮询到祈愿弹窗消失；每轮重新抓帧，不吃 OCR 缓存。"""
         deadline = time.time() + time_out
         while not self.stop_requested() and time.time() < deadline:
-            if not self.has_text(WISH_MODAL_HINT):
+            if not self.has_text(WISH_MODAL_HINT, area=WISH_MODAL_AREA, crop=True):
                 return True
             if time.time() >= deadline:
                 return False
@@ -398,24 +402,24 @@ class AssocTask(EtheriaTaskMixin, EtheriaOneTimeTask):
 
     def close_wish_modal(self):
         """关掉祈愿弹窗：先 ESC（不用坐标），不行再点右上角 X。"""
-        if not self.has_text(WISH_MODAL_HINT):
+        if not self.has_text(WISH_MODAL_HINT, area=WISH_MODAL_AREA, crop=True):
             return True
         self.tap_escape()
         self.sleep(0.2)
         if self.wait_modal_closed():
             return True
         self.log_warning("ESC 没关掉祈愿弹窗，点右上角 X")
-        self.click_rel(WISH_MODAL_CLOSE[0], WISH_MODAL_CLOSE[1], after_sleep=0.15,
+        self.click_rel(WISH_MODAL_CLOSE[0], WISH_MODAL_CLOSE[1], after_sleep=0,
                        name="关闭祈愿弹窗")
         return self.wait_modal_closed()
 
     def help_all(self):
         """一键助力：点完会先弹「是否消耗数据模因*N 为超链者助力」，确认后再处理做过了的提示。"""
-        box = self.find_text("一键助力", area=HELP_AREA)
+        box = self.find_text("一键助力", area=HELP_AREA, crop=True)
         if box:
-            self.click(box, after_sleep=0.15, name="一键助力")
+            self.click(box, after_sleep=0, name="一键助力")
         else:
-            self.click_rel(HELP_BTN[0], HELP_BTN[1], after_sleep=0.15, name="一键助力(兜底)")
+            self.click_rel(HELP_BTN[0], HELP_BTN[1], after_sleep=0, name="一键助力(兜底)")
 
         # 确认框可能连弹（多个超链者），最多确认两次
         for index in (1, 2):
@@ -431,10 +435,10 @@ class AssocTask(EtheriaTaskMixin, EtheriaOneTimeTask):
 
     def back_to_assoc(self):
         """共助面板 → 协会主页。"""
-        if self.has_any(ASSOC_ARRIVED):
+        if self.has_text("成员人数", area=(0.0600, 0.3500, 0.2600, 0.4400), crop=True):
             return
         if not self.click_rel_checked(BACK_BUTTON[0], BACK_BUTTON[1], ASSOC_ARRIVED,
-                                      wait_time=8, after_sleep=0.3, name="左上返回"):
+                                      wait_time=8, after_sleep=0, name="左上返回", expect_area=(0.0000, 0.0400, 1.0000, 0.6000)):
             self.log_warning("从共助面板返回后没看到协会主页，继续按原样推进")
 
     # ---------------- 锚点勘测 ----------------
@@ -459,7 +463,7 @@ class AssocTask(EtheriaTaskMixin, EtheriaOneTimeTask):
     def open_anchor(self):
         """协会主页 → 锚点勘测 BOSS 页。"""
         if not self.click_rel_checked(ANCHOR_CARD[0], ANCHOR_CARD[1], BOSS_HINTS,
-                                      wait_time=8, after_sleep=0.15, name="锚点勘测"):
+                                      wait_time=8, after_sleep=0, name="锚点勘测", expect_area=(0.0600, 0.2000, 0.9400, 0.6200)):
             self.dump_texts("进锚点勘测失败，当前屏幕文本")
             raise CannotFindException("没有进入锚点勘测 BOSS 页")
 
@@ -477,17 +481,17 @@ class AssocTask(EtheriaTaskMixin, EtheriaOneTimeTask):
         原来的「读一次、读不到就立刻用坐标兜底」正是点空的地方。
         「前往挑战」真读不到才用实测坐标兜底（消耗的是次数以外的东西，重试安全）。
         """
-        if not self.wait_screen(BOSS_HINTS, time_out=8):
+        if not self.wait_screen(BOSS_HINTS, time_out=8, area=(0.7778, 0.7646, 0.9544, 0.8816), crop=True):
             self.dump_texts("没等到锚点勘测 BOSS 页，当前屏幕文本")
             raise CannotFindException("没有进入锚点勘测 BOSS 页")
 
         ok = self.click_text_wait("前往挑战", area=GO_CHALLENGE_AREA, time_out=6,
-                                  after_sleep=0.15, name="前往挑战")
+                                  after_sleep=0, name="前往挑战")
         if ok:
-            ok = self.wait_screen(PREP_HINTS, time_out=10)
+            ok = self.wait_screen(PREP_HINTS, time_out=10, area=(0.0468, 0.0188, 0.1125, 0.0858), crop=True)
         if not ok:
             ok = self.click_rel_checked(GO_CHALLENGE_BTN[0], GO_CHALLENGE_BTN[1], PREP_HINTS,
-                                        wait_time=10, after_sleep=0.15, name="前往挑战(兜底)")
+                                        wait_time=10, after_sleep=0, name="前往挑战(兜底)", expect_area=(0.2000, 0.3000, 0.8000, 0.7800))
         if not ok:
             self.dump_texts("进战斗准备页失败，当前屏幕文本")
             raise CannotFindException("没有进入战斗准备页")
@@ -502,9 +506,9 @@ class AssocTask(EtheriaTaskMixin, EtheriaOneTimeTask):
         self.sleep(0.8)
         opened = False
         for attempt, point in enumerate((PRESET_BTN, PRESET_BTN_CENTER), start=1):
-            self.click_rel(point[0], point[1], after_sleep=0.3,
+            self.click_rel(point[0], point[1], after_sleep=0,
                            name="预设" if attempt == 1 else "预设(重试)")
-            if self.wait_screen(TEAM_HINTS, time_out=4):
+            if self.wait_screen(TEAM_HINTS, time_out=4, area=(0.1800, 0.0400, 0.8200, 0.2400), crop=True):
                 opened = True
                 break
             self.log_warning(f"第 {attempt} 次点「预设」没打开选择编队")
@@ -513,14 +517,14 @@ class AssocTask(EtheriaTaskMixin, EtheriaOneTimeTask):
             raise CannotFindException("没打开选择编队")
 
         for attempt in (1, 2):
-            box = self.find_exact("使用", area=USE_AREA)
+            box = self.find_exact("使用", area=USE_AREA, crop=True)
             if box:
-                self.click(box, after_sleep=0.15, name="使用" if attempt == 1 else "使用(重试)")
+                self.click(box, after_sleep=0, name="使用" if attempt == 1 else "使用(重试)")
             else:
-                self.click_rel(USE_BTN[0], USE_BTN[1], after_sleep=0.15, name="使用(兜底)")
+                self.click_rel(USE_BTN[0], USE_BTN[1], after_sleep=0, name="使用(兜底)")
             # 提示可能弹也可能不弹
             self.confirm_preset_popup(wait_time=3.0)
-            if self.wait_screen(PREP_HINTS, time_out=8):
+            if self.wait_screen(PREP_HINTS, time_out=8, area=(0.0468, 0.0188, 0.1125, 0.0858), crop=True):
                 return
             if attempt == 1:
                 self.log_warning("点「使用」后没看到准备页，重试一次")
@@ -598,7 +602,7 @@ class AssocTask(EtheriaTaskMixin, EtheriaOneTimeTask):
 
         for attempt in range(1, AUTO_TOGGLE_TRIES + 1):
             label = "战斗模式 手动→自动" if attempt == 1 else f"战斗模式 手动→自动(重试{attempt - 1})"
-            box = self.find_text(MANUAL_MODE_TEXT, area=AUTO_TOGGLE_AREA)
+            box = self.find_text(MANUAL_MODE_TEXT, area=AUTO_TOGGLE_AREA, crop=True)
             if box:
                 self.click(box, name=label)
             else:
@@ -616,11 +620,11 @@ class AssocTask(EtheriaTaskMixin, EtheriaOneTimeTask):
 
     def start_battle(self):
         self.ensure_auto_battle()            # 手动开战不会自动打完，先确认右上角是「自动」
-        box = self.find_exact("战斗", area=BATTLE_AREA)
+        box = self.find_exact("战斗", area=BATTLE_AREA, crop=True)
         if box:
-            self.click(box, after_sleep=0.2, name="战斗")
+            self.click(box, after_sleep=0, name="战斗")
         else:
-            self.click_rel(BATTLE_BTN[0], BATTLE_BTN[1], after_sleep=0.2, name="战斗(兜底)")
+            self.click_rel(BATTLE_BTN[0], BATTLE_BTN[1], after_sleep=0, name="战斗(兜底)")
 
         # 源器 / 智壳空位提示，可能弹也可能不弹
         self.confirm_battle_popup()
@@ -639,8 +643,8 @@ class AssocTask(EtheriaTaskMixin, EtheriaOneTimeTask):
             raise CannotFindException("等战斗结算超时")
 
         rating = self.read_rating()
-        self.click_rel(RESULT_BLANK[0], RESULT_BLANK[1], after_sleep=0.25, name="结算点空白")
-        if not self.wait_screen(BOSS_HINTS, time_out=25):
+        self.click_rel(RESULT_BLANK[0], RESULT_BLANK[1], after_sleep=0, name="结算点空白")
+        if not self.wait_screen(BOSS_HINTS, time_out=25, area=(0.7778, 0.7646, 0.9544, 0.8816), crop=True):
             self.log_warning("结算点空白后没回到 BOSS 页")
         self.log_info(f"本次评级 {rating if rating is not None else '未知'}")
         return rating
@@ -648,7 +652,7 @@ class AssocTask(EtheriaTaskMixin, EtheriaOneTimeTask):
     def read_rating(self):
         """读结算页左侧「当前评级」旁的数字；SSS 在界面上就是 100。"""
         try:
-            boxes = self.read_boxes(area=RATING_AREA, name="读评级") or []
+            boxes = self.read_boxes(area=RATING_AREA, name="读评级", crop=True) or []
         except Exception as error:
             self.log_info(f"评级 OCR 失败: {error}")
             return None

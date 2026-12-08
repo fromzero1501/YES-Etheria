@@ -186,7 +186,7 @@ class RaceCheerTask(EtheriaTaskMixin, EtheriaOneTimeTask):
         previous = None
         for _ in range(STABLE_TRIES):
             self.invalidate_ocr()
-            texts = tuple(self.text_names(area=area))
+            texts = tuple(self.text_names(area=area, crop=True))
             if texts and texts == previous:
                 return texts
             if previous is not None:
@@ -234,7 +234,7 @@ class RaceCheerTask(EtheriaTaskMixin, EtheriaOneTimeTask):
         战绩面板开着、奖励弹窗也已经关掉（弹窗盖住这块时读不出）。
         不带分隔符的两数字退路只在本块里还读到「今日助威」时才用，免得把榜单卡片上的数字当计数。
         """
-        texts = self.text_names(area=PANEL_COUNT_AREA)
+        texts = self.text_names(area=PANEL_COUNT_AREA, crop=True)
         if not texts:
             return None
         for text in texts:
@@ -272,14 +272,22 @@ class RaceCheerTask(EtheriaTaskMixin, EtheriaOneTimeTask):
             return None
         if not self.roster_visible():
             return None
-        texts = self.text_names(area=ROSTER_COUNT_AREA)
+        texts = self.text_names(area=ROSTER_COUNT_AREA, crop=True)
         return self._parse_count(texts) if texts else None
 
     # ---------------- 页面判据 ----------------
 
+    def card_time_visible(self):
+        """赛事卡片：开赛时间行。"""
+        return self.has_text(CARD_TIME_PATTERN, area=CARD_TIME_AREA, name="判赛事卡片(时间)")
+
+    def card_title_visible(self):
+        """赛事卡片：「全球赛」标题。"""
+        return self.has_text("全球赛", area=CARD_TITLE_AREA, name="判赛事卡片(标题)")
+
     def card_visible(self):
-        return (self.has_text(CARD_TIME_PATTERN, area=CARD_TIME_AREA)
-                or self.has_text("全球赛", area=CARD_TITLE_AREA))
+        """赛事卡片在：时间行或标题任一出现。两块区域不重叠，各读一次。"""
+        return self.card_time_visible() or self.card_title_visible()
 
     def enter_visible(self):
         return self.has_text(EVENT_ENTER_TEXT, area=EVENT_ENTER_AREA)
@@ -291,6 +299,14 @@ class RaceCheerTask(EtheriaTaskMixin, EtheriaOneTimeTask):
     def preview_visible(self):
         return self.has_text(PREVIEW_TITLE_TEXT, area=PREVIEW_TITLE_AREA)
 
+    def roster_count_visible(self):
+        """榜单顶栏：「今日助威次数」计数行。"""
+        return self.has_text(ROSTER_COUNT_TEXT, area=ROSTER_COUNT_AREA, name="判榜单(计数)")
+
+    def roster_tabs_visible(self):
+        """榜单顶栏：三服页签。"""
+        return self.has_text(ROSTER_TABS_TEXT, area=ROSTER_TABS_AREA, name="判榜单(页签)")
+
     def roster_visible(self):
         """协会榜单就绪：左上「2026 EWCS」+ 顶栏计数（或三服页签），且没有战绩面板压在上面。
 
@@ -299,16 +315,31 @@ class RaceCheerTask(EtheriaTaskMixin, EtheriaOneTimeTask):
         """
         if self.panel_visible() or not self.event_page_visible():
             return False
-        return (self.has_text(ROSTER_COUNT_TEXT, area=ROSTER_COUNT_AREA)
-                or self.has_text(ROSTER_TABS_TEXT, area=ROSTER_TABS_AREA))
+        return self.roster_count_visible() or self.roster_tabs_visible()
+
+    def panel_title_visible(self):
+        """战绩面板：标题行。"""
+        return self.has_text(PANEL_TITLE_TEXT, area=PANEL_TITLE_AREA, name="判战绩面板(标题)")
+
+    def panel_count_visible(self):
+        """战绩面板：次数行。"""
+        return self.has_text(PANEL_COUNT_PATTERN, area=PANEL_COUNT_AREA, name="判战绩面板(计数)")
 
     def panel_visible(self):
-        return (self.has_text(PANEL_TITLE_TEXT, area=PANEL_TITLE_AREA)
-                or self.has_text(PANEL_COUNT_PATTERN, area=PANEL_COUNT_AREA))
+        """战绩面板在：标题或次数行任一出现。两块区域不重叠，各读一次。"""
+        return self.panel_title_visible() or self.panel_count_visible()
+
+    def reward_tip_visible(self):
+        """助威奖励弹窗：底部提示。"""
+        return self.has_text(REWARD_TIP_TEXT, area=REWARD_TIP_AREA, name="判奖励弹窗(提示)")
+
+    def reward_title_visible(self):
+        """助威奖励弹窗：标题。"""
+        return self.has_text(REWARD_TITLE_TEXT, area=REWARD_TITLE_AREA, name="判奖励弹窗(标题)")
 
     def reward_visible(self):
-        return (self.has_text(REWARD_TIP_TEXT, area=REWARD_TIP_AREA)
-                or self.has_text(REWARD_TITLE_TEXT, area=REWARD_TITLE_AREA))
+        """助威奖励弹窗在：提示或标题任一出现。两块区域不重叠，各读一次。"""
+        return self.reward_tip_visible() or self.reward_title_visible()
 
     # ---------------- 逐段推进 ----------------
 

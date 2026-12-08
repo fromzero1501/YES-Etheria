@@ -17,10 +17,11 @@ from __future__ import annotations
 
 import json
 import logging
+import time
 from pathlib import Path
 
-from PySide6.QtCore import QPointF, QRectF, QSize, Qt, Signal
-from PySide6.QtGui import QFont, QPainter, QPainterPath, QPen, QPixmap
+from PySide6.QtCore import QPointF, QRectF, QSize, Qt, QTimer, Signal
+from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPen, QPixmap
 from PySide6.QtWidgets import QSizePolicy, QWidget
 
 from src.ui.shell import actions, data, theme
@@ -46,14 +47,38 @@ CARD_ASPECT = 382 / 277     # 卡图高 / 宽（裁图实测）
 GRID_SPACING = 16
 STATE_HEIGHT = 22           # 卡面下面那行状态文字占的高度
 CARD_RADIUS = 12
+GAP = 5.0            # 选中描边离卡片画面的内缩量
+
+# 选中描边不能用主题紫 #7467C4：它和淡紫底、皮肤卡的紫调糊在一起。这里换成对比更强的
+# 靛蓝（已入队）与青绿（执行中），两套都按明暗主题各给一档。
+SELECT_COLOURS = {'light': '#FF8A1A', 'dark': '#FFB066'}
+RUN_COLOURS = {'light': '#0E7C6B', 'dark': '#4FD1BE'}
+
+
+def accent_colour(running: bool) -> QColor:
+    """选中框的颜色：已入队靛蓝、执行中青绿，明暗主题各一档。"""
+    table = RUN_COLOURS if running else SELECT_COLOURS
+    return QColor(table.get(theme.theme_mode(), table['light']))
+
+
+def _with_alpha(colour: QColor, alpha: float) -> QColor:
+    out = QColor(colour)
+    out.setAlphaF(max(0.0, min(1.0, alpha)))
+    return out
 UNLIMITED = 0
 DIFFICULTIES = ('噩梦', '地狱', '炼狱', '修罗')
 MELTDOWN_DIFFICULTIES = ('地狱二', '地狱三', '地狱四', '炼狱')
 AWAKEN_DIFFICULTIES = ('噩梦', '地狱', '炼狱')
-# 与 GrimTask.CONF_BOSS_PREFIX / CONF_START_BOSS / CONF_DIFFICULTY 保持一致
-BOSS_CONF_PREFIX = '指定boss@'
-START_BOSS_KEY = '起始boss'
+# 与 GrimTask.CONF_DUNGEON / CONF_BOSS / CONF_DIFFICULTY 保持一致。
+# 2026-12-08 起直接选 boss：「起始boss」和「指定boss@X」二级联动已废弃。
+BOSS_KEY = '指定boss'
 DIFFICULTY_KEY = '难度'
+#: 这个页面就是副本挑战的设置页：开始执行时把这些一起写进任务配置并落盘，
+#: 任务设定页那侧不再展开同名行（GrimTask 把它们标了 hidden）。
+TAB_KEY = '页签'
+DUNGEON_KEY = '副本名称'
+CHAIN_COUNT_KEY = '连续战斗场次'
+CHAIN_COUNT_MAX = 15        # 游戏连战弹框的上限（滑轨右端写死 15）
 
 # key, boss 名称（顺序即游戏列表从左到右）
 BOSSES = (
@@ -88,7 +113,7 @@ DUNGEONS = (
         'key': 'meltdown',
         'name': '熔断禁区',
         'drop': '源器掉落',
-        'task': None,
+        'task': '副本挑战',             # 与凶影追缉同构：卡片 → boss 卡 → 详情（左列难度）→ 连续战斗
         'mode': 'boss',                 # 也是 boss 卡，难度在弹框里改
         'difficulties': MELTDOWN_DIFFICULTIES,
         'aspect': 0.60,
@@ -104,7 +129,7 @@ DUNGEONS = (
         'key': 'rumor',
         'name': '秘闻调查',
         'drop': '异格者经验',
-        'task': None,
+        'task': '副本挑战',           # 与凶影追缉同构：卡片 → 关卡/属性/角色卡 → 详情 → 连续战斗
         'mode': 'stage',
         'difficulties': (),
         'aspect': CARD_ASPECT,
@@ -115,7 +140,7 @@ DUNGEONS = (
         'key': 'outpost',
         'name': '源点前哨',
         'drop': '潜能激活材料',
-        'task': None,
+        'task': '副本挑战',           # 与凶影追缉同构：卡片 → 关卡/属性/角色卡 → 详情 → 连续战斗
         'mode': 'stage',
         'difficulties': (),
         'aspect': 367 / 217,
@@ -132,7 +157,7 @@ DUNGEONS = (
         'key': 'awaken',
         'name': '觉醒试炼',
         'drop': '源格觉醒材料',
-        'task': None,
+        'task': '副本挑战',           # 与凶影追缉同构：卡片 → 关卡/属性/角色卡 → 详情 → 连续战斗
         'mode': 'stage',
         'difficulties': AWAKEN_DIFFICULTIES,
         'aspect': 372 / 255,
@@ -157,6 +182,9 @@ ROOT = Path(__file__).resolve().parents[3]
 IMAGE_DIR = ROOT / 'assets' / 'bosses'
 
 EMPTY_QUEUE = '队列是空的：点上面的卡片加入。'
+# 队首启动后至少等这么久才允许判「这一项结束了」：任务挂到执行器上有几十毫秒到几秒的延迟，
+# 期间 active_task() 还是 None，判早了会把刚起的那项当成已结束、立刻又起一遍
+PUMP_GRACE_SECONDS = 8.0
 
 
 # --- 纯逻辑（离屏探针直接调这些） ---------------------------------------------------
@@ -185,6 +213,17 @@ def option_of(dungeon, key: str):
 
 def count_text(count: int) -> str:
     return '无限' if not count else f'×{count}'
+
+
+def chain_count_of(count) -> int:
+    """队列里的次数 → 连战场次：勾「无限」(0) 按弹框上限 15 场，体力不够游戏自己停。"""
+    try:
+        count = int(count or 0)
+    except (TypeError, ValueError):
+        count = 0
+    if count <= 0:
+        return CHAIN_COUNT_MAX
+    return max(1, min(CHAIN_COUNT_MAX, count))
 
 
 def queue_path() -> Path:
@@ -279,6 +318,7 @@ class OptionCard(QWidget):
         self._state_text = '未加入'
         self._tone = 'normal'
         self._running = False
+        self._order = None
         self._pressed = False
         self._hot = False
         policy = QSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
@@ -322,6 +362,14 @@ class OptionCard(QWidget):
     def state(self) -> tuple:
         return self._state_text, self._tone, self._running
 
+    def set_order(self, order) -> None:
+        """队列序号（画在右上角）；None/0 表示没入队。"""
+        order = int(order) if order else None
+        if order == self._order:
+            return
+        self._order = order
+        self.update()
+
     # --- 画 ---
 
     def _picture(self, width: int, height: int) -> QPixmap:
@@ -357,6 +405,8 @@ class OptionCard(QWidget):
         width = max(1, self.width())
         face_height = max(1, self.height() - STATE_HEIGHT)
         body = QRectF(0, 0, width, face_height)
+        # 画面往里让 GAP，外面那圈留给选中描边：框在卡片外，不压画面
+        face = body.adjusted(GAP, GAP, -GAP, -GAP)
 
         painter.setPen(Qt.NoPen)
         painter.setBrush(theme.color('well'))
@@ -369,27 +419,50 @@ class OptionCard(QWidget):
             painter.setFont(font)
             painter.setPen(theme.color('ink'))
             painter.drawText(
-                body.adjusted(8, 6, -8, -6),
+                face.adjusted(8, 6, -8, -6),
                 int(Qt.AlignCenter) | int(Qt.TextWordWrap),
                 str(self.option[1]),
             )
         else:
-            painter.drawPixmap(QPointF(0, 0), self._picture(int(width), int(face_height)))
+            painter.drawPixmap(face.topLeft(), self._picture(int(face.width()), int(face.height())))
 
-        # 已入队 / 运行中的描边画在卡面之上，不会被图盖住
+        # 已入队 / 运行中：整卡蒙色 + 双层柔光 + 粗描边 + 右上角序号，远看就能认出选中的那张
         if self._tone in ('active', 'running'):
-            colour = theme.color('run' if self._running else 'primary')
+            spot = accent_colour(self._running)
+            painter.setPen(Qt.NoPen)
+            painter.setBrush(_with_alpha(spot, 0.12))
+            painter.drawRoundedRect(face, CARD_RADIUS - 2, CARD_RADIUS - 2)
+            # 框贴卡片外沿；画面已经往里让了 GAP，中间自然就是一条白缝
+            frame = body.adjusted(0.5, 0.5, -0.5, -0.5)
             painter.setBrush(Qt.NoBrush)
-            painter.setPen(QPen(colour, 2))
-            painter.drawRoundedRect(body.adjusted(1, 1, -1, -1), CARD_RADIUS, CARD_RADIUS)
+            painter.setPen(QPen(_with_alpha(spot, 0.22), 7))
+            painter.drawRoundedRect(frame, CARD_RADIUS, CARD_RADIUS)
+            painter.setPen(QPen(_with_alpha(spot, 0.40), 3.5))
+            painter.drawRoundedRect(frame, CARD_RADIUS, CARD_RADIUS)
+            painter.setPen(QPen(spot, 3.0))
+            painter.drawRoundedRect(frame, CARD_RADIUS, CARD_RADIUS)
+            if self._order:
+                size = 26.0
+                badge = QRectF(face.right() - size - 4, face.top() + 4, size, size)
+                painter.setPen(Qt.NoPen)
+                painter.setBrush(spot)
+                painter.drawEllipse(badge)
+                font = QFont(theme.body_font(self.font()))
+                font.setPixelSize(13)
+                font.setBold(True)
+                painter.setFont(font)
+                painter.setPen(theme.color('on_primary'))
+                painter.drawText(badge, int(Qt.AlignCenter), str(self._order))
         elif self._hot and self.isEnabled():
             painter.setBrush(Qt.NoBrush)
             painter.setPen(QPen(theme.color('primary', 0.45), 1))
-            painter.drawRoundedRect(body.adjusted(0.5, 0.5, -0.5, -0.5), CARD_RADIUS, CARD_RADIUS)
+            painter.drawRoundedRect(face, CARD_RADIUS - 2, CARD_RADIUS - 2)
 
         painter.setFont(theme.body_font(self.font()))
-        colour = {'normal': 'ink3', 'active': 'primary', 'running': 'run'}.get(self._tone, 'ink3')
-        painter.setPen(theme.color(colour))
+        if self._tone in ('active', 'running'):
+            painter.setPen(accent_colour(self._running))
+        else:
+            painter.setPen(theme.color('ink3'))
         painter.drawText(
             QRectF(0, face_height, width, STATE_HEIGHT), int(Qt.AlignCenter), self._state_text
         )
@@ -510,8 +583,19 @@ class DungeonPage(Page):
         self.queue_box = None
         self.queue_column = None
         self.start_button = None
+        # 队列自动推进：点「开始执行」后按顺序一项项跑，跑完一项（含「已达上限」被跳过）就出队下一项
+        self._auto = False
+        self._last_start_at = 0.0
         self._timer.setInterval(1500)
+        # 队列推进不依赖页面可见性：Page 的 _timer 在 hideEvent 里会停，所以单开一个自己的节拍。
+        self._pump_timer = QTimer(self)
+        self._pump_timer.setInterval(1500)
+        self._pump_timer.timeout.connect(self._pump_step)
+        self._pump_timer.start()
         self._build()
+        self.add_action(
+            Button('单独跑一次', 'secondary', 'play', on_click=self._run_once)
+        )
         self._build_cards()
         self._rebuild_queue()
 
@@ -625,7 +709,7 @@ class DungeonPage(Page):
             if not dungeon.get('task'):
                 layout.addWidget(Text('暂未接入执行', 'muted'))
             else:
-                layout.addWidget(Text('次数暂未驱动循环', 'muted'))
+                layout.addWidget(Text('次数已写进连战场次', 'muted'))
             layout.addStretch(1)
 
             # 用内置矢量图标，别用 ↑↓× 这类字符：主题字体不带时真机上就是三个空方块
@@ -655,6 +739,7 @@ class DungeonPage(Page):
             mark = marks.get(key)
             if mark is None:
                 card.set_state('未加入', 'normal')
+                card.set_order(None)
                 continue
             order, item = mark
             is_running = bool(running and head is item and item.get('dungeon') == self.current)
@@ -666,6 +751,7 @@ class DungeonPage(Page):
                 'running' if is_running else 'active',
                 running=is_running,
             )
+            card.set_order(order)
 
     def _on_card_clicked(self, option) -> None:
         dungeon = dungeon_of(self.current)
@@ -713,6 +799,15 @@ class DungeonPage(Page):
 
     # --- 执行 ---
 
+    def _run_once(self) -> None:
+        """不入队，直接按任务自己的配置跑一次。"""
+        task = find_task(dungeon_of('grim')['task'])
+        if task is None:
+            self._say('任务还没加载好，稍后再试。', 'warning')
+            return
+        if actions.start(task, self.window()):
+            self._say('已开始：单独跑一次', 'success')
+
     def _on_start_clicked(self) -> None:
         running = active_task()
         if running is not None:
@@ -721,32 +816,80 @@ class DungeonPage(Page):
         if not self.queue:
             self._say('队列是空的，先点卡片加入', 'warning')
             return
+        if not self._start_head():
+            return
+        # 启动成功后打开自动推进：这一项跑完（正常结束、或「已达上限」被脚本跳过）就接着跑下一项
+        self._auto = True
+        self._last_start_at = time.time()
+        self._sync_start_button()
+
+    def _start_head(self) -> bool:
+        """把队首写进任务配置并启动。启动不了返回 False（不推进队列）。"""
         head = self.queue[0]
         dungeon = dungeon_of(head.get('dungeon'))
         option = option_of(dungeon, head.get('option')) if dungeon else None
         if dungeon is None or option is None:
             self._say('队列首项已失效，先移出队列', 'warning')
-            return
+            return False
         if not dungeon.get('task'):
             self._say(f'「{dungeon["name"]}」的执行层还没接，先只做了界面', 'warning')
-            return
+            return False
         task = find_task(dungeon['task'])
         if task is None:
             self._say(f'没找到任务「{dungeon["task"]}」，检查 onetime_tasks 注册', 'warning')
-            return
+            return False
         try:
-            task.config[START_BOSS_KEY] = option[1]
-            task.config[BOSS_CONF_PREFIX + option[1]] = option[1]
+            # 这一页就是设置页：把队列项全部写进任务配置并落盘，任务读的是同一份
+            task.config[TAB_KEY] = '日常挑战'
+            task.config[DUNGEON_KEY] = dungeon['name']
+            task.config[BOSS_KEY] = option[1]
             if head.get('difficulty'):
                 task.config[DIFFICULTY_KEY] = head['difficulty']
+            task.config[CHAIN_COUNT_KEY] = chain_count_of(head.get('count'))
+            task.config.save_file()
         except Exception:
-            logger.exception('写入 boss/难度配置失败')
-        actions.start(task, self.window())
+            logger.exception('写入副本设置失败')
+        if not actions.start(task, self.window()):
+            self._say(f'「{option[1]}」启动失败，队列停在这一项', 'warning')
+            return False
         suffix = f'（{head["difficulty"]}）' if head.get('difficulty') else ''
-        self._say(f'已启动 {option[1]}{suffix}', 'success')
+        rounds = chain_count_of(head.get('count'))
+        self._say(f'已启动 {option[1]}{suffix} · 连战 {rounds} 场', 'success')
+        self._last_start_at = time.time()
+        return True
+
+    def _pump_step(self) -> None:
+        """每 1.5 s 看一次：这一项结束了就出队、接着起下一项。
+
+        出队不看成功失败：脚本报错、被手动停止、或「已达上限」自行跳过，都算这一项结束，
+        否则队首会一直卡着重跑、后面几项永远轮不到。
+        """
+        if not self._auto:
+            return
+        if active_task() is not None:
+            return
+        if not self.queue:
+            self._auto = False
+            return
+        # 刚启动那一两秒里 active_task() 可能还没挂上，先别急着判「结束」
+        if time.time() - self._last_start_at < PUMP_GRACE_SECONDS:
+            return
+        done = self.queue.pop(0)
+        logger.info('副本队列完成一项：%s', done)
+        save_queue(self.queue)
+        self._rebuild_queue()
+        self._refresh_cards()
+        if not self.queue:
+            self._auto = False
+            self._say('队列跑完了', 'success')
+            self._sync_start_button()
+            return
+        self._say(f"下一项：{self.queue[0].get('option', '')}", 'info')
+        self._start_head()
         self._sync_start_button()
 
     def _stop(self, task) -> None:
+        self._auto = False          # 手动停止就断开自动推进，别停完立刻又起下一项
         try:
             actions.stop(task)
         except Exception:

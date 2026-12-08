@@ -126,7 +126,7 @@ class MailTask(EtheriaTaskMixin, EtheriaOneTimeTask):
         if self.menu_visible():
             self.log_info("进入时侧边菜单已展开，先关掉")
             self.pause_beat()
-            self.click_rel(*MENU_CLOSE_POINT, after_sleep=0.4, name="关菜单")
+            self.click_rel(*MENU_CLOSE_POINT, after_sleep=0, name="关菜单")
             self.sleep(0.2)
         if not self.go_to_main_city():
             raise CannotFindException("没能回到主城")
@@ -161,13 +161,13 @@ class MailTask(EtheriaTaskMixin, EtheriaOneTimeTask):
         if self.menu_visible():
             return True
         self.pause_beat()
-        self.click_rel(*MENU_BTN, after_sleep=0.15, name="右上菜单")
+        self.click_rel(*MENU_BTN, after_sleep=0, name="右上菜单")
         if self.wait_found(self.menu_visible, time_out=MENU_WAIT):
             return True
         # 上一轮可能本来开着、被这一下关掉了：再点一次
         self.log_info("菜单没展开，再点一次右上菜单按钮")
         self.pause_beat()
-        self.click_rel(*MENU_BTN, after_sleep=0.15, name="右上菜单(重试)")
+        self.click_rel(*MENU_BTN, after_sleep=0, name="右上菜单(重试)")
         if self.wait_found(self.menu_visible, time_out=MENU_WAIT):
             return True
         self.dump_texts("菜单没展开，当前屏幕文本")
@@ -199,16 +199,16 @@ class MailTask(EtheriaTaskMixin, EtheriaOneTimeTask):
     # ---------------- 邮件页 ----------------
 
     def mail_page_open(self) -> bool:
-        return self.has_any(MAIL_PAGE_HINTS, area=MAIL_BOTTOM_AREA)
+        return self.has_text("删除已读", area=MAIL_BOTTOM_AREA)
 
     def enter_mail(self) -> bool:
         if self.mail_page_open():
             return True
         self.pause_beat()
-        if not self.click_text(MAIL_TEXT, area=MENU_AREA, after_sleep=0.15,
+        if not self.click_text(MAIL_TEXT, area=MENU_AREA, after_sleep=0,
                                name="邮件", beat=False):
             self.log_info("菜单里没读到「邮件」，用兜底坐标")
-            self.click_rel(*MAIL_CELL_POINT, after_sleep=0.15, name="邮件(坐标)")
+            self.click_rel(*MAIL_CELL_POINT, after_sleep=0, name="邮件(坐标)")
         if self.wait_found(self.mail_page_open, time_out=PAGE_WAIT):
             return True
         self.dump_texts("没进邮件页，当前屏幕文本")
@@ -243,19 +243,19 @@ class MailTask(EtheriaTaskMixin, EtheriaOneTimeTask):
         return claimed
 
     def click_claim(self) -> None:
-        if not self.click_text(CLAIM_ANCHOR, area=CLAIM_AREA, after_sleep=0.15,
+        if not self.click_text(CLAIM_ANCHOR, area=CLAIM_AREA, after_sleep=0,
                                name="全部领取", beat=False):
-            self.click_rel(*CLAIM_BTN_POINT, after_sleep=0.15, name="全部领取(坐标)")
+            self.click_rel(*CLAIM_BTN_POINT, after_sleep=0, name="全部领取(坐标)")
 
     def popup_open(self) -> bool:
-        return self.has_any(POPUP_HINTS)
+        return self.has_text("获得物品", area=(0.4453, 0.1457, 0.5514, 0.2221), crop=True)
 
     def dismiss_popup(self) -> bool:
         box = self.find_text(POPUP_TIP, area=POPUP_TIP_AREA)
         if box is not None:
-            press = lambda: self.click(box, after_sleep=0.15, name="关奖励弹窗")
+            press = lambda: self.click(box, after_sleep=0, name="关奖励弹窗")
         else:
-            press = lambda: self.click(*POPUP_DISMISS_POINT, after_sleep=0.15,
+            press = lambda: self.click(*POPUP_DISMISS_POINT, after_sleep=0,
                                        name="关奖励弹窗(兜底)")
         outcome = self.press_and_confirm(
             "关奖励弹窗", press, lambda: not self.popup_open(),

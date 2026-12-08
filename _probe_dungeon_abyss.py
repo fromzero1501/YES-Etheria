@@ -56,7 +56,7 @@ check('13 个 boss', len(dp.BOSSES) == 13, str(len(dp.BOSSES)))
 check('boss 顺序首个是亚克', dp.BOSSES[0] == ('yake', '亚克'), str(dp.BOSSES[0]))
 check('grid 副本有 13 个选项', len(dp.dungeon_of('grim')['options']) == 13)
 check('grim 走副本挑战任务', dp.dungeon_of('grim')['task'] == '副本挑战')
-check('rumor 没有任务入口', dp.dungeon_of('rumor')['task'] is None)
+check('每个副本都接上了任务入口', all(d['task'] for d in dp.DUNGEONS))
 check('未知副本返回 None', dp.dungeon_of('nope') is None)
 check('按中文名也能取到', dp.dungeon_by_name('凶影追缉')['key'] == 'grim')
 check(
@@ -252,7 +252,7 @@ with tempfile.TemporaryDirectory() as tmp:
         check('表头中文', [page.table.horizontalHeaderItem(i).text() for i in range(4)] == list(ap.COLUMNS),
               str([page.table.horizontalHeaderItem(i).text() for i in range(4)]))
         check('三个筛选下拉', all(c is not None for c in (page._boss_filter, page._preset_filter, page._score_filter)))
-        check('三个参数框', len(page._editors) == 3, str(list(page._editors)))
+        check('四个参数框', len(page._editors) == 4, str(list(page._editors)))
         from src.ui.shell import theme as sh_theme  # noqa: E402
 
         sheet = page._editors[ap.CONF_SKIP_NAMES].styleSheet()
@@ -289,6 +289,149 @@ with tempfile.TemporaryDirectory() as tmp:
         os.chdir(old)
 
 
+section('卡片选中态')
+from PySide6.QtGui import QPixmap as _QPixmap  # noqa: E402
+QPixmap = _QPixmap
+_badge_card = dp.OptionCard(('yeli', '夜篱', 'yeli.png'))
+check('默认没有序号', _badge_card._order is None, str(_badge_card._order))
+_badge_card.set_order(3)
+check('序号记下来了', _badge_card._order == 3, str(_badge_card._order))
+_badge_card.set_state('队列 3 · 修罗 · ×2', 'active')
+check('入队态 tone 为 active', _badge_card.state()[1] == 'active', str(_badge_card.state()))
+_badge_card.set_state('执行中 · 修罗 · 无限', 'running', running=True)
+check('运行态标记为 running', _badge_card.state()[2] is True, str(_badge_card.state()))
+canvas = QPixmap(150, 200)
+_badge_card.resize(150, 200)
+_badge_card.render(canvas)
+check('选中态画得出来', not canvas.isNull() and canvas.toImage().pixelColor(1, 1).alpha() > 0)
+_badge_card.set_state('未加入', 'normal')
+_badge_card.set_order(None)
+check('清回未加入后不画序号', _badge_card.state()[1] == 'normal' and _badge_card._order is None)
+
+section('任务设定页指向各自的页')
+import src.ui.shell.etheria_task_page as etp  # noqa: E402,F401
+from src.ui.shell import task_page as host_page  # noqa: E402
+
+own = host_page.OWN_PAGES
+check('GrimTask 指向副本挑战页', own.get('GrimTask', (None,))[0] == 'dungeon', str(own.get('GrimTask')))
+check('DungeonTask 指向超异象狂潮页', own.get('DungeonTask', (None,))[0] == 'abyss', str(own.get('DungeonTask')))
+check('页名写对', own['GrimTask'][1] == '副本挑战' and own['DungeonTask'][1] == '超异象狂潮')
+check('说明文案非空', all(own[k][2] for k in ('GrimTask', 'DungeonTask')))
+check('任务设定页不再保留这两个任务的参数项',
+      not host_page.OWN_PAGE_KEYS.get('GrimTask') and not host_page.OWN_PAGE_KEYS.get('DungeonTask'),
+      str({k: host_page.OWN_PAGE_KEYS.get(k) for k in ('GrimTask', 'DungeonTask')}))
+
+section('abyss 其余参数表单')
+check('任务未加载时不建表单', page._form is None and page._form_layout.count() == 0,
+      str(page._form_layout.count()))
+
+
+class _FakeTask:
+    name = '超异象狂潮'
+    config_type = {
+        '页签': {'type': 'drop_down', 'options': ['限时活动', '日常挑战']},
+        '今日协战目标': {'min': 1, 'max': 200},
+    }
+
+    def __init__(self, config):
+        self.config = dict(config)
+        self.default_config = dict(config)
+
+
+fake = _FakeTask({
+    '页签': '限时活动',
+    '副本名称': '超异象狂潮',
+    '今日协战目标': 40,
+    '自动买体力': True,
+    '不打的boss名单': '',
+    '允许的三属性组合': '',
+    '特殊排除': '',
+})
+page.task = lambda: fake
+page._ensure_form()
+check('补出其余参数表单', page._form is not None, type(page._form).__name__)
+check('只渲染四个框之外的键（页签/副本名称不给改）',
+      list(getattr(page._form, 'keys', [])) == ['今日协战目标', '自动买体力'],
+      str(getattr(page._form, 'keys', None)))
+check('表单挂进了卡内容器', page._form_layout.count() == 3, str(page._form_layout.count()))
+page._ensure_form()
+check('二次调用不重复建', page._form_layout.count() == 3, str(page._form_layout.count()))
+section('真实 DungeonTask 的其余参数')
+import ast  # noqa: E402
+
+_src_path = dp.ROOT / 'src' / 'tasks' / 'etheria' / 'DungeonTask.py'
+_tree = ast.parse(_src_path.read_text(encoding='utf-8'))
+
+# 配置键是模块级常量（CONF_XXX = "中文键名"），先把常量表读出来再解引用
+_names = {}
+for _stmt in ast.walk(_tree):
+    if not isinstance(_stmt, ast.Assign):
+        continue
+    if not (isinstance(_stmt.value, ast.Constant) and isinstance(_stmt.value.value, str)):
+        continue
+    for _t in _stmt.targets:
+        if isinstance(_t, ast.Name):
+            _names[_t.id] = _stmt.value.value
+
+
+def _key_name(node):
+    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+        return node.value
+    if isinstance(node, ast.Name):
+        return _names.get(node.id)
+    return None
+
+
+_defaults = {}
+_types = {}
+for _node in ast.walk(_tree):
+    if not (isinstance(_node, ast.Call) and isinstance(_node.func, ast.Attribute)):
+        continue
+    if _node.func.attr != 'update':
+        continue
+    _target = getattr(_node.func.value, 'attr', '')
+    if _target not in ('default_config', 'config_type'):
+        continue
+    for _arg in _node.args:
+        if not isinstance(_arg, ast.Dict):
+            continue
+        for _k, _v in zip(_arg.keys, _arg.values):
+            _name = _key_name(_k)
+            if not _name:
+                continue
+            if _target == 'default_config':
+                _defaults[_name] = _v.value if isinstance(_v, ast.Constant) else ''
+            else:
+                _types[_name] = {}
+check('源码至少解析出 15 个默认键', len(_defaults) >= 15, str(sorted(_defaults)))
+_skip = ('不打的boss名单', '允许的三属性组合', '特殊排除', '特殊指定', '页签', '副本名称', '启用')
+_expected = [k for k in _defaults if k not in _skip]
+check('去掉四个框和页签/副本名称后数量自洽', len(_expected) == len(_defaults) - len([k for k in _skip if k in _defaults]) and len(_expected) >= 9, str(_expected))
+
+
+class _RealLike:
+    name = '超异象狂潮'
+    default_config = _defaults
+    config_type = _types
+
+    def __init__(self):
+        self.config = dict(_defaults)
+
+
+_page2 = ap.AbyssPage()
+_page2.task = lambda: _RealLike()
+_page2._ensure_form()
+check('真实键表能建出表单', _page2._form is not None, type(_page2._form).__name__)
+check('表单键与预期一致', list(getattr(_page2._form, 'keys', [])) == _expected,
+      str(getattr(_page2._form, 'keys', None)))
+check('容器里是三块（分隔线/折叠标题/表单体）', _page2._form_layout.count() == 3,
+      str(_page2._form_layout.count()))
+check('其余参数默认收起', _page2._form_body.isHidden() and _page2._form_open is False)
+_page2._toggle_form()
+check('点一下展开', (not _page2._form_body.isHidden()) and _page2._form_open is True)
+_page2._toggle_form()
+check('再点一下收起', _page2._form_body.isHidden())
+del page.task
 section('侧栏与注册')
 from src.ui.shell.sidebar import Sidebar  # noqa: E402
 

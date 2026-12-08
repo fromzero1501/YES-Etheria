@@ -249,23 +249,23 @@ class EncounterTask(EtheriaTaskMixin, EtheriaOneTimeTask):
 
     def hub_open(self, frame=None) -> bool:
         """活动主页：读到 hub 锚点，或者已经能全屏找到子活动入口。"""
-        if self.has_text(HUB_ANCHOR, frame=frame):
+        if self.has_text(HUB_ANCHOR, frame=frame, area=(0.7520, 0.5518, 0.8791, 0.6308), crop=True):
             return True
         return self.find_sub_entry(frame=frame) is not None
 
     def on_meet_page(self, frame=None) -> bool:
-        return self.has_any(MEET_TEXTS, area=TASK_BTN_AREA, frame=frame)
+        return self.has_text("拼图", area=TASK_BTN_AREA, frame=frame, crop=True)
 
     def panel_open(self) -> bool:
         return self.find_text(PANEL_ANCHOR, area=PANEL_TITLE_AREA, crop=True) is not None
 
     def click_exact_wait(self, word: str, area, time_out: float = 10.0,
-                         after_sleep: float = 0.15, name: str = "") -> bool:
+                         after_sleep: float = 0.0, name: str = "") -> bool:
         """等整词读得到再点它的框中心（「活动」「自动」不能被长词命中）。"""
-        if not self.wait_found(lambda: self.find_exact(word, area=area) is not None,
+        if not self.wait_found(lambda: self.find_exact(word, area=area, crop=True) is not None,
                                time_out=time_out):
             return False
-        box = self.find_exact(word, area=area)
+        box = self.find_exact(word, area=area, crop=True)
         if box is None:
             return False
         self.pause_beat()
@@ -280,19 +280,18 @@ class EncounterTask(EtheriaTaskMixin, EtheriaOneTimeTask):
 
         event = self._event_name()
         # 活动名称只在活动页左列那一块里认：主城底部有同名大标题，全屏认会点错。
-        if not self.has_text(event, area=ACTIVITY_LIST_AREA):
-            if not self.is_main():
-                self.go_to_main_city()
+        if not self.has_text(event, area=ACTIVITY_LIST_AREA, crop=True):
+            # do_run 已经回主城并复核过，这里不再判一次（省一次整帧 OCR）。
             self.click_exact_wait("活动", MAIN_ACTIVITY_AREA, time_out=10,
-                                  after_sleep=0.15, name="主城活动")
+                                  after_sleep=0, name="主城活动")
             if not self.wait_found(
-                    lambda: self.has_text(event, area=ACTIVITY_LIST_AREA),
+                    lambda: self.has_text(event, area=ACTIVITY_LIST_AREA, crop=True),
                     time_out=15):
                 self.dump_texts("没进活动页，当前屏幕文本")
                 raise CannotFindException(f"点「活动」后没在左列看到活动「{event}」")
 
         self.click_text_wait(event, area=ACTIVITY_LIST_AREA, time_out=10,
-                             after_sleep=0.15, name=event)
+                             after_sleep=0, name=event)
         if not self.wait_found(self.hub_open, time_out=15):
             self.dump_texts("没进活动主页，当前屏幕文本")
             raise CannotFindException(f"没进入活动「{event}」主页")
@@ -306,7 +305,7 @@ class EncounterTask(EtheriaTaskMixin, EtheriaOneTimeTask):
         box = self.find_sub_entry()
         if box is None:
             raise CannotFindException(f"子活动「{sub}」的框读丢了")
-        self.click(box, after_sleep=0.15, name=sub)
+        self.click(box, after_sleep=0, name=sub)
         if not self.wait_found(self.on_meet_page, time_out=20):
             self.dump_texts(f"没进「{sub}」，当前屏幕文本")
             raise CannotFindException(f"没进入「{sub}」拼图页")
@@ -390,7 +389,7 @@ class EncounterTask(EtheriaTaskMixin, EtheriaOneTimeTask):
     def claim_current_day(self, day: int, cap: int) -> int:
         got = 0
         for _ in range(cap):
-            box = self.find_exact(CLAIM_TEXT, area=CLAIM_COL)
+            box = self.find_exact(CLAIM_TEXT, area=CLAIM_COL, crop=True)
             if box is None:
                 break
             self.pause_beat()
@@ -403,7 +402,7 @@ class EncounterTask(EtheriaTaskMixin, EtheriaOneTimeTask):
         return got
 
     def find_popup(self):
-        for box in self.read_boxes(area=POPUP_AREA, name="找奖励弹窗"):
+        for box in self.read_boxes(area=POPUP_AREA, name="找奖励弹窗", crop=True):
             name = str(getattr(box, "name", "") or "")
             if POPUP_ANCHOR in name or POPUP_CONTINUE in name:
                 return box
@@ -452,14 +451,31 @@ class EncounterTask(EtheriaTaskMixin, EtheriaOneTimeTask):
             self.log_info("拼图这边没有可做的事：没有待放图块，也没有可领进度奖励")
         return claimed
 
+    def tray_names(self) -> list[str]:
+        """托盘区的文本：一次读屏，供下面两个单词判据共用。"""
+        return self.text_names(area=TRAY_AREA, crop=True, name="判拼图托盘")
+
+    def tray_has_tile(self, names=None) -> bool:
+        """托盘里还有待放的图块。"""
+        names = self.tray_names() if names is None else names
+        target = normalize_ocr_text(TRAY_OPEN_TEXT)
+        return any(target in name for name in names)
+
+    def tray_empty(self, names=None) -> bool:
+        """托盘是空的（「暂无拼图」）。"""
+        names = self.tray_names() if names is None else names
+        target = normalize_ocr_text(TRAY_EMPTY_TEXT)
+        return any(target in name for name in names)
+
     def tray_open(self) -> bool:
-        return (self.has_text(TRAY_OPEN_TEXT, area=TRAY_AREA, crop=True)
-                or self.has_text(TRAY_EMPTY_TEXT, area=TRAY_AREA, crop=True))
+        """托盘已打开：有图块或明确空。两个词判据共用同一份读屏结果。"""
+        names = self.tray_names()
+        return self.tray_has_tile(names) or self.tray_empty(names)
 
     def open_tray(self) -> bool:
-        self.click_rel(*PUZZLE_BTN, after_sleep=0.15, name="打开拼图托盘")
+        self.click_rel(*PUZZLE_BTN, after_sleep=0, name="打开拼图托盘")
         if not self.wait_found(
-                lambda: self.has_any((TRAY_OPEN_TEXT, TRAY_EMPTY_TEXT), area=TRAY_AREA, crop=True),
+                self.tray_open,
                 time_out=8):
             self.log_warning("点「拼图」后没看到托盘，这次跳过拼图")
             return False
@@ -467,11 +483,11 @@ class EncounterTask(EtheriaTaskMixin, EtheriaOneTimeTask):
 
     def auto_place(self) -> bool:
         """托盘里有图块时右侧会冒出「自动」，点它让图块自己上身；没有就跳过。"""
-        if not self.has_exact(AUTO_TEXT, area=AUTO_BTN_AREA):
+        if not self.has_exact(AUTO_TEXT, area=AUTO_BTN_AREA, crop=True):
             self.log_info("托盘里没有待放图块，跳过自动拼图")
             return False
         self.click_exact_wait(AUTO_TEXT, AUTO_BTN_AREA, time_out=6,
-                              after_sleep=0.15, name="自动拼图")
+                              after_sleep=0, name="自动拼图")
         done = self.wait_found(lambda: self.has_text(TRAY_EMPTY_TEXT, area=TRAY_AREA, crop=True),
                                time_out=25)
         self.log_info("自动拼图完成" if done else "自动拼图后没等到「暂无拼图」，继续去领进度奖励")
@@ -549,7 +565,7 @@ class EncounterTask(EtheriaTaskMixin, EtheriaOneTimeTask):
         self.click_rel(*CLOSE_BTN, after_sleep=STEP_WAIT, name="关闭拼图任务")
         if not self.panel_open():
             return True
-        self.tap_escape(after_sleep=0.2)
+        self.tap_escape(after_sleep=0)
         return not self.panel_open()
 
     def exit_to_main(self) -> bool:
@@ -557,7 +573,7 @@ class EncounterTask(EtheriaTaskMixin, EtheriaOneTimeTask):
         for _ in range(5):
             if self.is_main():
                 return True
-            self.click_rel(*BACK_BTN, after_sleep=0.3, name="返回")
+            self.click_rel(*BACK_BTN, after_sleep=0, name="返回")
             self.sleep(0.15)
         if not self.is_main():
             self.log_info("点返回没回到主城，改用 ESC 兜底")

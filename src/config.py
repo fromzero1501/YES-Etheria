@@ -220,6 +220,7 @@ config = {
         ["src.tasks.etheria.EtheriaDailyBatchTask", "EtheriaDailyBatchTask"],
         ["src.tasks.etheria.SampleTask", "SampleTask"],
         ["src.tasks.etheria.AutoLoginTask", "AutoLoginTask"],
+        ["src.tasks.etheria.PixelTask", "PixelTask"],
     ],
     "trigger_tasks": [],
     "scene": ["src.scene.EtheriaScene", "EtheriaScene"],

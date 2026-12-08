@@ -314,6 +314,9 @@ class Sidebar(QWidget):
     PAGES = (
         ("home", "首页", "house"),
         ("report", "今日报表", "list-checks"),
+        # 2026-12-08 yesEtheria: 每次运行的日志，按任务（以及一键日常的每一项）
+        # 分段显示，采集器在 src/ui/task_log.py，页面在 task_log_page.py。
+        ("tasklog", "任务日志", "scroll-text"),
         # Leo 2026-10-09: 任务设定 (the 周常 are in it too).
         ("daily", "任务设定", "calendar-check"),
         # 2026-12-07 yesEtheria: 移植自 ok-Etheria 的两页，数据全部来自

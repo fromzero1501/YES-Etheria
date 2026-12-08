@@ -65,6 +65,8 @@ PINK_RATIO_MIN = 0.30
 
 PANEL_WAIT = 15.0
 CLAIM_WAIT = 8.0
+# 固定落点点下去之后先等这么久，没进面板才退到「按底栏文字找一次」
+ENTRY_FAST_WAIT = 5.0
 # 点「返回」之后等主城判据的上限（动画通常 0.4–1.0 s 就结束）
 RETURN_WAIT = 3.0
 
@@ -127,19 +129,22 @@ class ChakuTask(EtheriaTaskMixin, EtheriaOneTimeTask):
         """从主城进助手面板；已经在面板里就直接返回。"""
         if self.panel_open():
             return True
-        if not self.is_main():
-            self.go_to_main_city()
+        # do_run 已经回主城并复核过，这里不再判一次（省一次整帧 OCR）。
 
         self.pause_beat()
-        if not self.click_text(CHAKU_TEXT, area=BOTTOM_NAV_STRICT, after_sleep=0.15,
+        # 底栏位置是固定的：先按实测落点点一下（不读屏），没开面板才退到按文字找。
+        # 这样开跑时少一次整帧 OCR；文字兜底链原样保留在下面。
+        self.click_rel(*MAIN_ENTRY_POINT, after_sleep=0, name="助理小恰(固定落点)")
+        if not self.wait_found(self.panel_open, time_out=ENTRY_FAST_WAIT):
+            self.log_info("固定落点没打开助手面板，改按底栏文字找「小恰」再点一次")
+            if self.click_text(CHAKU_TEXT, area=BOTTOM_NAV_STRICT, after_sleep=0,
                                name="助理小恰", beat=False):
-            self.log_info("底栏没读到「小恰」，用兜底坐标点入口")
-            self.click_rel(*MAIN_ENTRY_POINT, after_sleep=0.15, name="助理小恰(坐标)")
+                self.wait_found(self.panel_open, time_out=PANEL_WAIT - ENTRY_FAST_WAIT)
 
-        if not self.wait_found(self.panel_open, time_out=PANEL_WAIT):
+        if not self.panel_open():
             # 面板可能已经打开、只是停在「常用副本 / 商店助手」页签上：
             # 那样既看不到 PANEL_HINTS，也没有「一键领取」，不能当成「没进面板」。
-            if self.has_any(PANEL_OTHER_TABS):
+            if self.has_text("常用副本", area=(0.0300, 0.1400, 0.3200, 0.2600), crop=True):
                 self.log_info("面板停在别的页签上，切回「助理小恰」页签")
                 self.align_tab()
                 if self.wait_found(self.panel_open, time_out=PANEL_WAIT):
@@ -147,17 +152,18 @@ class ChakuTask(EtheriaTaskMixin, EtheriaOneTimeTask):
             self.dump_texts("没打开助手面板，当前屏幕文本")
             raise CannotFindException("点底栏「助理小恰」后没出现助手面板")
 
-        self.align_tab()
+        # panel_open 已经证明停在「助理小恰」页签上（另外两页没有 PANEL_HINTS），
+        # 不再多点一次页签：那是一次 OCR + 一次点击。
         return True
 
     def align_tab(self) -> bool:
         """面板可能停在上次的页签上：点一次「助理小恰」页签（已选中时点也无副作用）。"""
-        if self.click_text(CHAKU_TEXT, area=PANEL_TAB_AREA, after_sleep=0.15,
+        if self.click_text(CHAKU_TEXT, area=PANEL_TAB_AREA, after_sleep=0,
                            name="助理小恰页签"):
             return True
         self.log_info("页签行没读到「小恰」，用兜底坐标点页签")
         self.pause_beat()
-        return self.click_rel(*PANEL_TAB_POINT, after_sleep=0.15, name="助理小恰页签(坐标)")
+        return self.click_rel(*PANEL_TAB_POINT, after_sleep=0, name="助理小恰页签(坐标)")
 
     # ---------------- 领取 ----------------
 
@@ -179,17 +185,17 @@ class ChakuTask(EtheriaTaskMixin, EtheriaOneTimeTask):
         # 所以现场看起来是「入口点得开、一键领取点不动」。
         if self.ensure_foreground():
             self.log_info("已把游戏提到前台，再点一键领取")
-        box = self.find_text(PANEL_ANCHOR, area=CLAIM_BTN_AREA)
+        box = self.find_text(PANEL_ANCHOR, area=CLAIM_BTN_AREA, crop=True)
         if box is not None:
-            self.click(box, after_sleep=0.2, name="一键领取")
+            self.click(box, after_sleep=0, name="一键领取")
         else:
-            self.click_rel(*CLAIM_BTN_POINT, after_sleep=0.2, name="一键领取(坐标)")
+            self.click_rel(*CLAIM_BTN_POINT, after_sleep=0, name="一键领取(坐标)")
 
         if not self.wait_found(self.claim_button_grey, time_out=CLAIM_WAIT):
             # 最后一手：真实鼠标补点。本机 SetCursorPos/mouse_event 在受限环境里会静默
             # 失效，所以只当兜底，不当主路径；点不中也只是多花一次等待。
             self.log_info("一键领取点了没变灰，改用真实鼠标补点一次")
-            self.tap_real(*CLAIM_BTN_POINT, after_sleep=0.2, name="一键领取(真鼠标)")
+            self.tap_real(*CLAIM_BTN_POINT, after_sleep=0, name="一键领取(真鼠标)")
             if not self.wait_found(self.claim_button_grey, time_out=CLAIM_WAIT):
                 self.log_warning(
                     f"点了一键领取，提前台点击与真鼠标补点共 {CLAIM_WAIT * 2:.0f} 秒，"
@@ -227,7 +233,7 @@ class ChakuTask(EtheriaTaskMixin, EtheriaOneTimeTask):
             if self.is_main():
                 return True
             self.pause_beat(0.6)
-            self.click_rel(*BACK_BTN, after_sleep=0.15, name="返回")
+            self.click_rel(*BACK_BTN, after_sleep=0, name="返回")
             # 返回动画结束就立刻走，动画慢也不会误判成「没回到主城」
             if self.wait_found(self.is_main, time_out=RETURN_WAIT):
                 return True
