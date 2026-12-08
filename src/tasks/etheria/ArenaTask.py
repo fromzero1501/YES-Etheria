@@ -107,6 +107,9 @@ RESULT_DISMISS_MAX = 4
 
 # ---------------- 竞技场奖励（大厅底栏「奖励」） ----------------
 REWARD_ENTRY_BTN = (0.258, 0.816)
+REWARD_ENTRY_TEXT = "奖励"                     # 底栏这一格只有「奖励」，本页唯一
+REWARD_ENTRY_AREA = (0.230, 0.775, 0.300, 0.865)
+REWARD_ENTRY_WAIT = 3.0
 REWARD_PANEL_TEXT = "竞技场奖励"
 REWARD_DOT_AREA = (0.268, 0.752, 0.306, 0.800)
 # 裁图识别区（crop=True）：采样 20261208_035342 实测
@@ -188,10 +191,14 @@ class ArenaTask(EtheriaTaskMixin, EtheriaOneTimeTask, PageLayer):
         try:
             self.do_run()
         except TaskDisabledException:
+            self.log_info("任务被手动停止")
             raise
         except Exception as e:
             self.record_failure(e)
             self.log_error("竞技场任务异常结束", e)
+            return False
+        self.log_completion("竞技场任务完成")
+        return True
 
     def do_run(self):
         self.stage(type(self).__name__ + " · 开始")
@@ -788,14 +795,21 @@ class ArenaTask(EtheriaTaskMixin, EtheriaOneTimeTask, PageLayer):
             self.log_warning(f"报表备注没写进去：{exc}")
 
     def claim_rewards(self):
-        """打满场次后在大厅领奖励；只有蓝点存在时才进面板。"""
+        """打满场次后在大厅领奖励。
+
+        以前这里先用「奖励」图标右上角的海蓝点做门禁：没有蓝点就 return 0。
+        实测这个像素判据从来没命中过一次——2026-12-08 17:34 到 2026-12-09 00:32
+        每次运行都是「奖励蓝点像素 0」，于是每次都在面板外就退出，
+        用户看到的就是「打完立刻退回主城，没领奖」。
+        现在改成直接开面板：有没有可领的，由面板里有没有「领取」按钮决定。
+        """
         if not self.back_to_lobby():
             self.log_warning(f"没能回到竞技场大厅（当前「{self.page_name()}」），跳过领奖")
             self.note_report("领奖失败：没能回到竞技场大厅")
             return 0
-        if not self.has_reward_dot():
-            self.log_info("奖励图标没有蓝点，跳过领奖")
-            return 0
+        self.log_info(f"奖励蓝点={'有' if self.has_reward_dot() else '无'}（仅记录，不再据此跳过领奖）")
+        if not self.wait_lobby_entry():
+            self.log_warning("进大厅后底栏「奖励」没渲染出来，仍尝试点一次")
         if not self.open_reward_panel():
             self.log_warning("没打开「竞技场奖励」面板，跳过领奖")
             self.note_report("领奖失败：奖励面板没打开")
@@ -811,6 +825,17 @@ class ArenaTask(EtheriaTaskMixin, EtheriaOneTimeTask, PageLayer):
             # 蓝点在、面板也开了，却一次没点到「领取」：以后不会再无声无息
             self.note_report("领奖：进了奖励面板但一次没点到「领取」")
         return total
+
+    def wait_lobby_entry(self, time_out=REWARD_ENTRY_WAIT):
+        """等大厅底栏的「奖励」渲染出来再点。
+
+        刚切进大厅那半秒底栏还在淡入，点入口会落到空处，白等一次 8 秒的面板超时。
+        只判「奖励」这一格，不判页面（页面已由 back_to_lobby 确认过）。
+        """
+        return self.wait_until(
+            lambda: self.has_text(REWARD_ENTRY_TEXT, area=REWARD_ENTRY_AREA, crop=True),
+            time_out=time_out,
+        )
 
     def open_reward_panel(self):
         for attempt in range(1, 3):
