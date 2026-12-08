@@ -669,8 +669,10 @@ def open_viewer(launch_tool: bool = True) -> bool:
     try:
         from src.compat.starter_launch import starter_launch_uri
 
-        # 搬回桌面 on close opens the game the way the official shortcut does.
-        args += ["-move", starter_launch_uri()]
+        # 搬回桌面 on close 打开游戏；没有启动器协议时跳过。
+        uri = starter_launch_uri()
+        if uri:
+            args += ["-move", uri]
     except Exception:
         pass
     open_failure["why"] = ""
@@ -1331,8 +1333,8 @@ def close_play_games_launcher() -> list[int]:
     started by the system-wide Play Games service and keeps running.  Only
     this clone session's copy is closed; the one on the real desktop stays.
 
-    Live 2026-11-17 (4K, Leo): the Neowiz starter can hand the start to Play
-    Games, whose Service.exe then runs Browndust2Starter.exe as its child,
+    Live 2026-11-17 (4K, Leo): the game's launcher can hand the start to Play
+    Games, whose Service.exe then runs the launcher as its child,
     and the starter runs the game.  Closing Service.exe with everything
     under it then closed the game too (twice, each followed by a 3-minute
     wait).  While the starter or the game is still under Play Games it is

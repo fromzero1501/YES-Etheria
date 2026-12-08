@@ -22,8 +22,8 @@ class TranslationCatalogTests(unittest.TestCase):
         self.assertEqual("Quick Hunt", translation.gettext("快速狩猎"))
         self.assertEqual("Mirror Wars battle multiplier", translation.gettext("竞技场战斗倍数"))
 
-    def test_game_names_follow_souseha(self):
-        # Leo (2026-10-03): game words use the EtheriaDB (souseha) wording.
+    def test_game_names_follow_the_db(self):
+        # Leo (2026-10-03): game words use the game database wording.
         expected = {
             "en_US": {"火晶片": "Firechip", "压制": "Overpower", "香草牛排": "Herb Steak"},
             "ja_JP": {"火晶片": "ファイヤーチップ", "压制": "制圧", "香草牛排": "ハーブステーキ"},

@@ -1,6 +1,6 @@
 """Build i18n/<lang>/LC_MESSAGES/ok.po + ok.mo from the workbooks in this folder.
 
-Game words come from souseha EtheriaDB (names.json, terms.md).  Needs polib and
+Game words come from the game database (names.json, terms.md).  Needs polib and
 opencc.
 """
 
@@ -22,7 +22,7 @@ cc = OpenCC("s2twp")
 
 
 def to_tw(text):
-    """OpenCC, but souseha's Traditional names for game terms."""
+    """OpenCC, but the database's Traditional names for game terms."""
     table = dict(TW_TERMS)
     for cn, d in names.items():
         if d.get("tw"):

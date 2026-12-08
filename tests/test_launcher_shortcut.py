@@ -137,7 +137,7 @@ class DesktopDuplicateTest(unittest.TestCase):
             names = [
                 "yes-etheria.lnk",
                 "yes-etheria 启动器.lnk",
-                "BrownDust II.lnk",
+                "Other Game.lnk",
                 "我的 yes-etheria 启动器.lnk",
             ]
             desktop = self.make(folder, names)
@@ -145,7 +145,7 @@ class DesktopDuplicateTest(unittest.TestCase):
                 {
                     "yes-etheria.lnk": str(launcher),
                     "yes-etheria 启动器.lnk": "D:/other/yes-etheria.exe",
-                    "BrownDust II.lnk": str(launcher),
+                    "Other Game.lnk": str(launcher),
                     "我的 yes-etheria 启动器.lnk": str(launcher),
                 }
             )

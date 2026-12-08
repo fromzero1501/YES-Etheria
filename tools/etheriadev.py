@@ -37,7 +37,7 @@ import win32ui
 REF_W, REF_H = 1920, 1080
 OUT_DIR = Path(__file__).resolve().parents[1] / ".local-dev" / "shots"
 GAME_EXE = "gameue_cpp-win64-shipping.exe"
-HWND_CLASS = "UnityWndClass"
+HWND_CLASS = "UnrealWindow"
 
 # Per-monitor aware (as ok-script is): with only system awareness a game on
 # a second monitor with another scale factor was captured shrunken

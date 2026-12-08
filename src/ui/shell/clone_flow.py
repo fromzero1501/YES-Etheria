@@ -727,12 +727,11 @@ def _game_window() -> int | None:
 
     def visit(hwnd, _):
         if not (
-            win32gui.IsWindowVisible(hwnd) and win32gui.GetClassName(hwnd) == "UnityWndClass"
+            win32gui.IsWindowVisible(hwnd) and win32gui.GetClassName(hwnd) == "UnrealWindow"
         ):
             return
-        # By title, or by the game's exe for clients whose title differs
-        # (Leo 2026-10-06: it must work on other players' PCs too).
-        if win32gui.GetWindowText(hwnd) == "BrownDust II" or _is_game_process(hwnd):
+        # 按进程名认游戏窗口，不依赖标题（玩家改标题或换语言都还能认）。
+        if _is_game_process(hwnd):
             found.append(hwnd)
 
     win32gui.EnumWindows(visit, None)

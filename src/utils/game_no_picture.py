@@ -56,7 +56,8 @@ def player_log_path() -> Path | None:
     home = os.environ.get("USERPROFILE")
     if not home:
         return None
-    return Path(home) / "AppData" / "LocalLow" / "Gamfs" / "BrownDust II" / "Player.log"
+    # 伊瑟的 LocalLow 目录名待真机确认；找不到时调用方按「没有日志」处理。
+    return Path(home) / "AppData" / "LocalLow" / "Etheria" / "Etheria" / "Player.log"
 
 
 def flat_picture(frame) -> bool:

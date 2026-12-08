@@ -31,8 +31,21 @@ def game() -> int:
     found = []
 
     def each(hwnd, _):
-        if win32gui.IsWindowVisible(hwnd) and win32gui.GetWindowText(hwnd).strip() in ("BrownDust II", "BrownDust2"):
-            found.append(hwnd)
+        if not (
+            win32gui.IsWindowVisible(hwnd)
+            and win32gui.GetClassName(hwnd) == "UnrealWindow"
+        ):
+            return
+        try:
+            import psutil
+            import win32process
+
+            _thread, pid = win32process.GetWindowThreadProcessId(hwnd)
+            if psutil.Process(pid).name().lower() != "gameue_cpp-win64-shipping.exe":
+                return
+        except Exception:
+            return
+        found.append(hwnd)
 
     win32gui.EnumWindows(each, None)
     if not found:

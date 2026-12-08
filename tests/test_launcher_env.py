@@ -133,7 +133,7 @@ class StaleLauncherPidTest(unittest.TestCase):
     def test_any_other_program_loses_it(self):
         with tempfile.TemporaryDirectory() as folder:
             working = self.make_install(Path(folder))
-            game = Path(folder) / "BrownDust II.exe"
+            game = Path(folder) / "gameue_cpp-win64-shipping.exe"
             game.write_bytes(b"")
             for exe in (str(game), None):
                 with self.subTest(exe=exe):

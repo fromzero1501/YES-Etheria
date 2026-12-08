@@ -6,13 +6,11 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
-DEFAULT_GAME_EXE = "BrownDust II.exe"
-DEFAULT_INSTALL_DIR = Path(r"D:\Neowiz\Browndust2\Browndust2_10000001")
-DEFAULT_LAUNCHER_EXE = "Browndust2Starter.exe"
-DEFAULT_LAUNCH_GAME_ID = "10000001"
-# The Starter's install folders: 原版 and 独立客户端 (the Starter spells the second
-# one BrownDust2_10000002; Windows paths ignore the case).
-DEFAULT_INSTALL_FOLDERS = ("Browndust2_10000001", "BrownDust2_10000002")
+DEFAULT_GAME_EXE = "gameue_cpp-win64-shipping.exe"
+# 伊瑟由玩家自己启动：没有启动器，也没有原版/独立客户端双版本安装。
+DEFAULT_LAUNCHER_EXE = ""
+DEFAULT_LAUNCH_GAME_ID = ""
+DEFAULT_INSTALL_FOLDERS = ()
 ENV_GAME_EXE = "OK_Etheria_GAME_EXE"
 ENV_GAME_PATH = "OK_Etheria_GAME_PATH"
 ENV_INSTALL_DIR = "OK_Etheria_INSTALL_DIR"
@@ -21,30 +19,18 @@ ENV_LAUNCHER_PATH = "OK_Etheria_LAUNCHER_PATH"
 ENV_LAUNCHER_INSTALL_DIR = "OK_Etheria_LAUNCHER_INSTALL_DIR"
 ENV_LAUNCH_GAME_ID = "OK_Etheria_LAUNCH_GAME_ID"
 
-NEOWIZ_STARTER_KEY = r"Software\Neowiz\Browndust2Starter"
+STARTER_REGISTRY_KEY = ""
 
-# Two clients under one Starter (2026-12-03, live on Leo's 4K PC): 10000001
-# 「棕色塵埃2 (GPG)」 is the original build, 10000002 「棕色塵埃2」 the
-# standalone PC client with the uncensored art (独立客户端).  Same exe name, same
-# window title and class; only the install folder and the Starter id differ.
-# A 国服 build installed alone was registered as 10000002 too (2026-08-29).
-GAME_VERSION_LABELS = {"10000001": "原版", "10000002": "独立客户端"}
+# 伊瑟只有一个客户端，保留这张表只为兼容旧配置文件的读写。
+GAME_VERSION_LABELS: dict[str, str] = {}
 # The player's choice of which one to open, shared with the tool in 桌面分身.
 GAME_VERSION_FILE = Path(__file__).resolve().parents[1] / "configs" / "game_version.json"
 GAME_VERSION_KEY = "game_id"
 # Folders the player picked on the 选版本 card, by Starter id (Leo 2026-12-03
 # 「也要讓用戶可以選擇遊戲位置」).
 GAME_VERSION_PATHS_KEY = "paths"
-GAME_VERSION_IDS = ("10000001", "10000002")
-# 「點我下載安裝檔」 on the 独立客户端 card opens the Starter installer bundled with
-# the tool (Leo 2026-12-03 「先把那個4mb安裝檔內置進去 而不是跳到官網」:
-# EtheriaStarterSetup.exe, 4,195,880 bytes, signed by NeoWiz Corporation, sha256
-# 8a0ac9af…1ddb); the official site only when that file is missing or will
-# not open.
-LIBERATED_INSTALLER = Path(__file__).resolve().parents[1] / "assets" / "installers" / "EtheriaStarterSetup.exe"
-LIBERATED_DOWNLOAD_URL = "https://www.browndust2.com/"
-
-REGISTRY_MATCH_TOKENS = ("browndust", "brown dust", "neowiz")
+GAME_VERSION_IDS: tuple[str, ...] = ()
+REGISTRY_MATCH_TOKENS: tuple[str, ...] = ()
 REGISTRY_VALUE_NAMES = (
     "DisplayIcon",
     "InstallLocation",
@@ -69,8 +55,7 @@ def get_game_exe_config_value(env: dict[str, str] | None = None) -> str | list[s
 def get_launcher_exe_names(env: dict[str, str] | None = None) -> list[str]:
     value = _env(env, ENV_LAUNCHER_EXE, DEFAULT_LAUNCHER_EXE)
     names = [_clean_path_part(part) for part in value.split(",")]
-    names = [name for name in names if name]
-    return names or [DEFAULT_LAUNCHER_EXE]
+    return [name for name in names if name]
 
 
 def get_launcher_exe_config_value(env: dict[str, str] | None = None) -> str | list[str]:
@@ -79,7 +64,7 @@ def get_launcher_exe_config_value(env: dict[str, str] | None = None) -> str | li
 
 
 def get_configured_install_dir(env: dict[str, str] | None = None) -> str:
-    return _env(env, ENV_INSTALL_DIR, str(DEFAULT_INSTALL_DIR))
+    return _env(env, ENV_INSTALL_DIR, "")
 
 
 def get_configured_game_path(env: dict[str, str] | None = None) -> str:
@@ -90,9 +75,7 @@ def get_configured_game_path(env: dict[str, str] | None = None) -> str:
 
 
 def get_configured_launcher_install_dir(env: dict[str, str] | None = None) -> str:
-    program_data = _env(env, "PROGRAMDATA", r"C:\ProgramData")
-    default_dir = Path(program_data) / "Neowiz" / "Browndust2Starter"
-    return _env(env, ENV_LAUNCHER_INSTALL_DIR, str(default_dir))
+    return _env(env, ENV_LAUNCHER_INSTALL_DIR, "")
 
 
 def get_configured_launcher_path(env: dict[str, str] | None = None) -> str:
@@ -120,9 +103,9 @@ class GameInstall:
 def installed_games() -> list[GameInstall]:
     """The copies registered with the Starter whose folder is still there,
     then the folders the player picked for copies the Starter does not list."""
-    titles = _neowiz_registered_titles()
+    titles = _registered_titles()
     installs = []
-    for game_id, install_path, _execute in _neowiz_registered_games():
+    for game_id, install_path, _execute in _registered_games():
         try:
             present = Path(install_path).is_dir()
         except OSError:
@@ -169,7 +152,7 @@ def game_folder(path: str | os.PathLike[str] | None) -> str:
 def version_choices(settings_file: Path | None = None) -> list[VersionChoice]:
     """原版 then 独立客户端: the picked folder, else the Starter's, else a usual place."""
     picked = saved_game_paths(settings_file)
-    registered = {game_id: path for game_id, path, _execute in _neowiz_registered_games()}
+    registered = {game_id: path for game_id, path, _execute in _registered_games()}
     choices = []
     for index, game_id in enumerate(GAME_VERSION_IDS):
         folder = game_folder(picked.get(game_id, ""))
@@ -178,7 +161,7 @@ def version_choices(settings_file: Path | None = None) -> list[VersionChoice]:
             continue
         folder = game_folder(registered.get(game_id, ""))
         if not folder:
-            usual = [drive / "Neowiz" / "Browndust2" / DEFAULT_INSTALL_FOLDERS[index] for drive in _windows_drive_roots()]
+            usual: list[Path] = []
             folder = next((found for found in map(game_folder, usual) if found), "")
         choices.append(VersionChoice(game_id, folder, "found" if folder else ""))
     return choices
@@ -187,8 +170,7 @@ def version_choices(settings_file: Path | None = None) -> list[VersionChoice]:
 def running_game_label() -> str:
     """原版 / 独立客户端 for the game open now, from its folder ("" if unknown).
 
-    Both copies run as BrownDust II.exe with the window 「BrownDust II」, so
-    only the process path tells them apart (Leo's 4K PC, 2026-12-03).
+    只按进程路径区分，窗口标题不参与判断。
     """
     running = find_running_game_path()
     if not running:
@@ -253,7 +235,7 @@ def get_launch_game_id(env: dict[str, str] | None = None) -> str:
     if override:
         return override
 
-    games = _neowiz_registered_games()
+    games = _registered_games()
     chosen = chosen_game_id()
     if chosen:
         for game_id, install_path, _execute in games:
@@ -277,8 +259,10 @@ def _is_dir(path: str) -> bool:
         return False
 
 
-def _neowiz_registered_titles() -> dict[str, str]:
-    """Starter id -> the name the Starter shows (「棕色塵埃2 (GPG)」)."""
+def _registered_titles() -> dict[str, str]:
+    """启动器 id -> 启动器显示的名字；伊瑟没有启动器，恒为空。"""
+    if not STARTER_REGISTRY_KEY:
+        return {}
     if os.name != "nt":
         return {}
     try:
@@ -286,10 +270,10 @@ def _neowiz_registered_titles() -> dict[str, str]:
     except Exception:
         return {}
     titles: dict[str, str] = {}
-    for game_id, _path, _execute in _neowiz_registered_games():
+    for game_id, _path, _execute in _registered_games():
         try:
             with winreg.OpenKey(
-                winreg.HKEY_CURRENT_USER, NEOWIZ_STARTER_KEY + "\\" + game_id
+                winreg.HKEY_CURRENT_USER, STARTER_REGISTRY_KEY + "\\" + game_id
             ) as game_key:
                 titles[game_id] = str(winreg.QueryValueEx(game_key, "title")[0] or "").strip()
         except OSError:
@@ -297,8 +281,10 @@ def _neowiz_registered_titles() -> dict[str, str]:
     return titles
 
 
-def _neowiz_registered_games() -> list[tuple[str, str, str]]:
-    """Return (game_id, install_path, exe_name) sorted by id from HKCU registration."""
+def _registered_games() -> list[tuple[str, str, str]]:
+    """从 HKCU 注册表读 (game_id, install_path, exe_name)；伊瑟没有启动器，恒为空。"""
+    if not STARTER_REGISTRY_KEY:
+        return []
     if os.name != "nt":
         return []
 
@@ -308,7 +294,7 @@ def _neowiz_registered_games() -> list[tuple[str, str, str]]:
         return []
 
     try:
-        root_key = winreg.OpenKey(winreg.HKEY_CURRENT_USER, NEOWIZ_STARTER_KEY)
+        root_key = winreg.OpenKey(winreg.HKEY_CURRENT_USER, STARTER_REGISTRY_KEY)
     except OSError:
         return []
 
@@ -497,7 +483,7 @@ def _candidate_paths_from_root(root: Path, exe_names: Iterable[str]) -> list[Pat
 
 def _registered_game_candidates(exe_names: Iterable[str]) -> list[Path]:
     candidates: list[Path] = []
-    for _game_id, install_path, execute in _neowiz_registered_games():
+    for _game_id, install_path, execute in _registered_games():
         root = Path(install_path)
         candidates.append(root / execute)
         candidates.extend(_candidate_paths_from_root(root, exe_names))
@@ -508,14 +494,8 @@ def _common_install_candidates(
     env: dict[str, str] | None,
     exe_names: Iterable[str],
 ) -> list[Path]:
-    roots = [
-        Path(get_configured_install_dir(env)),
-        DEFAULT_INSTALL_DIR,
-    ]
-
-    for drive in _windows_drive_roots():
-        for folder in DEFAULT_INSTALL_FOLDERS:
-            roots.append(drive / "Neowiz" / "Browndust2" / folder)
+    configured = get_configured_install_dir(env)
+    roots = [Path(configured)] if configured else []
 
     candidates: list[Path] = []
     for root in roots:

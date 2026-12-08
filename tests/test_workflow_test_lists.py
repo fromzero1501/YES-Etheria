@@ -1,6 +1,6 @@
 """Every test module a workflow names must exist.
 
-2026-11-22: #531 removed tests/test_fiend_hunt_souseha.py with the 魔兽
+2026-11-22: #531 removed the fiend-hunt database test with the 魔兽
 feature, but 角色名单更新 and 官网公告 still listed it.  Their check step only
 runs when something new comes in, so the missing module went unnoticed until
 the next new costume (贝那卡 折桂之姿, 11-19), and every run after failed."""

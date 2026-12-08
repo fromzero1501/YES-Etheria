@@ -1,4 +1,4 @@
-"""Add costumes the official maintenance notice announces before souseha
+"""Add costumes the official maintenance notice announces before the database
 lists them to the shipped character list (Leo 2026-10-07).
 
     python tools/fetch_official_costumes.py                    read the official site

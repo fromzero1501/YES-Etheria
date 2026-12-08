@@ -60,7 +60,7 @@ async function store(env, code, content, agent) {
 async function upload(request, env) {
   const agent = request.headers.get("user-agent") || "";
   // 客户端 UA 是 `yesEtheria/<version>`；同时放行历史前缀，避免旧客户端与新 worker 撞车。
-  if (!/^(?:yesEtheria|YES-Etheria|YES-BD2)\//.test(agent)) {
+  if (!/^(?:yesEtheria|YES-Etheria)\//.test(agent)) {
     return reply(403, { error: "不是 yesEtheria 送来的" });
   }
   if (env.LIMITER) {

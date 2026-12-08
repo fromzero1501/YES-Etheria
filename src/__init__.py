@@ -32,4 +32,4 @@ install_v6_recognizer()
 GAME_NAME = "Etheria"
 GAME_EXE = get_game_exe_config_value()
 LAUNCHER_EXE = get_launcher_exe_config_value()
-HWND_CLASS = os.environ.get("OK_Etheria_HWND_CLASS", "UnityWndClass")
+HWND_CLASS = os.environ.get("OK_Etheria_HWND_CLASS", "UnrealWindow")
