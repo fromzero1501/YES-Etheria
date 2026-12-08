@@ -23,6 +23,7 @@
 from __future__ import annotations
 
 import os
+import sys
 import time
 
 from ok import CannotFindException
@@ -38,7 +39,9 @@ from src.tasks.etheria.common import (
 TASK_NAME = "自动登录"
 
 CONF_START_LINK = "游戏启动快捷方式"
-DEFAULT_START_LINK = r"D:\Desktop\伊瑟.url"
+DEFAULT_START_LINK = ""   # 留空即自动探测桌面快捷方式
+# 早先版本把这个路径当默认值写进了配置，遇到时按「没设」处理
+LEGACY_START_LINKS = (r"D:\Desktop\伊瑟.url",)
 
 # 游戏客户区所属进程（采样与 manual_resolution 里用的是同一个名字）
 PROCESS_NAMES = ("gameue_cpp-win64-shipping.exe",)
@@ -52,6 +55,105 @@ LAUNCH_WAIT = 150.0   # 打开快捷方式到游戏窗口出现（含 TapTap 中
 LOGIN_WAIT = 180.0    # 窗口出现到站进主城
 POLL = 2.0
 DARK_MEAN = 12.0      # 低于这个平均亮度当作黑屏过渡，只等不点
+
+# 桌面快捷方式：.url 与 .lnk 都能被 os.startfile 直接双击
+SHORTCUT_SUFFIXES = (".url", ".lnk")
+SHORTCUT_WORDS = ("伊瑟",)
+# 名字里带 etheria 但其实是工具自己（桌面上的提权快捷方式等）的，不算游戏
+SHORTCUT_FALLBACK_WORDS = ("etheria",)
+SHORTCUT_EXCLUDE = ("ok-", "ok_", "admin", "yesetheria", "启动", "launcher")
+
+
+def desktop_dirs() -> list[str]:
+    """桌面目录：注册表重定向 > OneDrive > 用户 > 公共，去重保序。
+
+    桌面被搬到别的盘时（如 D 盘的 Desktop 目录），注册表里的 Desktop 才是真实位置。
+    """
+    found: list[str] = []
+    if sys.platform == "win32":
+        try:
+            import winreg
+
+            with winreg.OpenKey(
+                winreg.HKEY_CURRENT_USER,
+                r"Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders",
+            ) as key:
+                raw, _ = winreg.QueryValueEx(key, "Desktop")
+            found.append(os.path.expandvars(str(raw)))
+        except (OSError, ImportError, ValueError):
+            pass
+    for name in ("OneDrive", "OneDriveConsumer", "OneDriveCommercial"):
+        root = os.environ.get(name)
+        if root:
+            found.append(os.path.join(root, "Desktop"))
+    profile = os.environ.get("USERPROFILE")
+    if profile:
+        found.append(os.path.join(profile, "Desktop"))
+    public = os.environ.get("PUBLIC")
+    if public:
+        found.append(os.path.join(public, "Desktop"))
+
+    unique: list[str] = []
+    seen: set[str] = set()
+    for path in found:
+        if not path:
+            continue
+        key = os.path.normcase(os.path.abspath(path))
+        if key in seen or not os.path.isdir(path):
+            continue
+        seen.add(key)
+        unique.append(path)
+    return unique
+
+
+def desktop_shortcuts(folder: str) -> list[str]:
+    """桌面这一层的 .url / .lnk（不递归），按名字排序保证结果稳定。"""
+    try:
+        names = sorted(os.listdir(folder))
+    except OSError:
+        return []
+    paths: list[str] = []
+    for name in names:
+        stem, suffix = os.path.splitext(name)
+        if suffix.lower() not in SHORTCUT_SUFFIXES:
+            continue
+        path = os.path.join(folder, name)
+        if os.path.isfile(path):
+            paths.append(path)
+    return paths
+
+
+def find_game_shortcut() -> str:
+    """在桌面找游戏的快捷方式，找不到返回空串。
+
+    第一轮只认名字里的「伊瑟」；第二轮才看 etheria，且排掉工具自己的
+    提权快捷方式（``ok-Etheria (Admin).lnk`` 这类）。
+    """
+    folders = desktop_dirs()
+    for folder in folders:
+        for path in desktop_shortcuts(folder):
+            stem = os.path.splitext(os.path.basename(path))[0]
+            if any(word in stem for word in SHORTCUT_WORDS):
+                return path
+    for folder in folders:
+        for path in desktop_shortcuts(folder):
+            stem = os.path.splitext(os.path.basename(path))[0].casefold()
+            if not any(word in stem for word in SHORTCUT_FALLBACK_WORDS):
+                continue
+            if any(bad in stem for bad in SHORTCUT_EXCLUDE):
+                continue
+            return path
+    return ""
+
+
+def game_exe_path() -> str:
+    """游戏本体路径（快捷方式也找不到时的兜底启动方式）。"""
+    try:
+        from src.game_path import resolve_game_exe_path
+
+        return resolve_game_exe_path(None) or ""
+    except Exception:
+        return ""
 
 
 class AutoLoginTask(EtheriaTaskMixin, EtheriaOneTimeTask):
@@ -70,7 +172,7 @@ class AutoLoginTask(EtheriaTaskMixin, EtheriaOneTimeTask):
         self.default_config.update({CONF_START_LINK: DEFAULT_START_LINK})
         self.config_description.update(
             {
-                CONF_START_LINK: "双击能拉起游戏的快捷方式或 .url 文件（默认桌面那个伊瑟）",
+                CONF_START_LINK: "双击能拉起游戏的快捷方式（.url/.lnk）。留空自动在桌面找「伊瑟」；找不到就直接启动游戏本体。",
             }
         )
 
@@ -183,24 +285,40 @@ class AutoLoginTask(EtheriaTaskMixin, EtheriaOneTimeTask):
     # ---- 起游戏 ------------------------------------------------------
 
     def link_path(self) -> str:
+        """配置值优先（存在才算），否则自动探测桌面，最后空串。"""
         try:
             path = str(self.config.get(CONF_START_LINK, "") or "").strip()
         except Exception:
             path = ""
-        return path or DEFAULT_START_LINK
+        if path and path not in LEGACY_START_LINKS and os.path.exists(path):
+            return path
+        found = find_game_shortcut()
+        if found:
+            if path:
+                self.log_info("配置的快捷方式不存在，改用桌面探测到的", found)
+            return found
+        return ""
 
     def launch_game(self) -> bool:
         path = self.link_path()
-        if not os.path.exists(path):
-            self.log_error("找不到游戏启动快捷方式", path)
-            return False
-        try:
-            os.startfile(path)  # 等于双击它：TapTap 的 auto_launch 会直接拉起游戏
-            self.info_set("状态", "已打开游戏快捷方式，等窗口出现。")
-            return True
-        except Exception as error:
-            self.log_error("打开快捷方式失败", error)
-            return False
+        if path:
+            try:
+                os.startfile(path)  # 等于双击它：TapTap 的 auto_launch 会直接拉起游戏
+                self.info_set("状态", f"已打开 {os.path.basename(path)}，等窗口出现。")
+                return True
+            except Exception as error:
+                self.log_error("打开快捷方式失败", error)
+        # 桌面没有快捷方式：直接跑游戏本体，不再依赖写死的路径
+        exe = game_exe_path()
+        if exe:
+            try:
+                os.startfile(exe)
+                self.info_set("状态", f"已直接启动 {os.path.basename(exe)}，等窗口出现。")
+                return True
+            except Exception as error:
+                self.log_error("启动游戏本体失败", error)
+        self.log_error("找不到可用的启动方式（桌面快捷方式与游戏本体都没有）", path or "")
+        return False
 
     def wait_window(self, timeout: float) -> int:
         deadline = time.time() + float(timeout)
