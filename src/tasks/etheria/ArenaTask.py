@@ -94,11 +94,12 @@ RESULT_BLANK = (0.55, 0.72)
 LIST_HINT = "请选择挑战对手"
 PREP_TEXTS = ("快捷战斗", "可上阵人数")
 # 准备页「当前阵容配装与预设阵容不一致，需要使用上次的预设阵容配装进行战斗吗?」
-# 问句会被 OCR 切成两行，用片段判；框上三个按钮是 esc(提示) / 忽略 / 确定
-LOADOUT_MODAL_HINTS = ("预设阵", "阵容不一致", "阵容配装")
+# 这个框只在点过「战斗」之后才弹，页面上「确定」也只在这一处：
+# 判据就用这一个词 + 按钮小区域（约 30 ms），不再整帧读屏拼问句片段（约 1.1 s）。
 LOADOUT_CONFIRM_TEXT = "确定"
-LOADOUT_IGNORE_TEXT = "忽略"
-LOADOUT_MODAL_MAX = 2
+LOADOUT_CONFIRM_AREA = (0.5682, 0.5734, 0.6452, 0.6557)
+LOADOUT_CLICK_MAX = 2      # 「确定」最多点两次：被吞一枪补一枪
+LOADOUT_GONE_WAIT = 3.0    # 点完等这个框消失的上限
 
 WIN_TEXTS = ("战斗胜利", "获得奖励")
 LOSE_TEXTS = ("战斗失败",)
@@ -660,43 +661,39 @@ class ArenaTask(EtheriaTaskMixin, EtheriaOneTimeTask, PageLayer):
         """
         return self.page_key() == PAGE_BATTLE
 
-    def has_loadout_modal(self, names=None):
-        """准备页的「阵容不一致」确认框在不在：问句片段 + 两个按钮名任一命中。
+    def has_loadout_modal(self):
+        """准备页「阵容配装与预设不一致」确认框在不在：只看「确定」这一个词，小区域裁图。
 
-        只认问句片段不够——OCR 可能只读到半句；只认「确定」也不够——
-        别处也可能出现「确定」。两个条件同时成立才算这个框。
+        这个框只在点过「战斗」之后才弹，且本页「确定」只出现在这个框的按钮上；
+        原先整帧读屏拼「问句片段 + 确定 + 忽略」要 1.1 秒，而它查的是一个此刻还不可能出现的框。
         """
-        names = self.screen_texts() if names is None else names
-        text = " ".join(names)
-        if any(hint in text for hint in LOADOUT_MODAL_HINTS):
-            return True
-        return (LOADOUT_CONFIRM_TEXT in text) and (LOADOUT_IGNORE_TEXT in text)
+        return self.find_exact(LOADOUT_CONFIRM_TEXT, area=LOADOUT_CONFIRM_AREA, crop=True) is not None
 
     def dismiss_loadout_modal(self):
-        """准备页被「阵容不一致」确认框盖住时点「确定」（用上次的预设阵容），返回点了几次。"""
+        """点「确定」（用上次的预设阵容）并等到框真的消失，返回点了几次。"""
         clicked = 0
-        for index in range(1, LOADOUT_MODAL_MAX + 1):
-            if not self.has_loadout_modal():
-                return clicked
-            box = self.find_exact(LOADOUT_CONFIRM_TEXT, area=(0.5682, 0.5734, 0.6452, 0.6557), crop=True)
+        while clicked < LOADOUT_CLICK_MAX and self.has_loadout_modal():
+            box = self.find_exact(LOADOUT_CONFIRM_TEXT, area=LOADOUT_CONFIRM_AREA, crop=True)
             if box is None:
-                self.log_warning("出现阵容不一致确认框，但没找到「确定」，改用 Esc 关掉")
+                self.log_warning("配装确认框在，但没找到「确定」，改用 Esc 关掉")
                 self.tap_escape()
+                clicked += 1
             else:
-                self.log_info(f"准备页出现阵容不一致确认框，点「确定」用上次的预设阵容（第 {index} 次）")
-                self.click(box, after_sleep=0, name=f"阵容确认-确定{index}")
-            clicked += 1
-            self.sleep(0.2)
+                clicked += 1
+                self.log_info(f"配装与预设不一致，点「确定」用上次的预设阵容（第 {clicked} 次）")
+                self.click(box, after_sleep=0, name=f"配装确认-确定{clicked}")
+            if self.wait_until(lambda: not self.has_loadout_modal(),
+                               time_out=LOADOUT_GONE_WAIT, settle_time=0):
+                return clicked
+            self.log_warning("点过「确定」，确认框还在")
         if self.has_loadout_modal():
-            self.dump_texts("阵容不一致确认框没关掉，当前屏幕文本")
+            self.dump_texts("配装确认框没关掉，当前屏幕文本")
         return clicked
 
     def start_battle(self):
-        """点「战斗」并确认真的进了战斗；没进就再点一次（合成点击偶尔被吞）。"""
+        """点「战斗」；配装不一致的确认框是点完之后才弹的——读到就点「确定」、等它消失、再补一枪。"""
         self.log_info(f"点「战斗」前，页面层识别为「{self.page_name()}」")
         for attempt in range(1, BATTLE_RETRY + 1):
-            # 确认框会盖住「战斗」按钮，点在遮罩上等于空点：每次点之前先清一遍
-            self.dismiss_loadout_modal()
             label = "战斗" if attempt == 1 else f"战斗(重试{attempt - 1})"
             box = self.find_exact("战斗", area=BATTLE_AREA, crop=True)
             if box:
@@ -705,11 +702,12 @@ class ArenaTask(EtheriaTaskMixin, EtheriaOneTimeTask, PageLayer):
                 self.click_rel(*BATTLE_BTN, after_sleep=0, name=f"{label}(兜底)")
 
             def settled():
+                # 先判最便宜的：确认框只有一个小区域（约 30 ms），判页要 100 ms 以上
+                if self.has_loadout_modal():
+                    return "modal"
                 key = self.page_key()
                 if key == PAGE_RESULT:
                     return "result"
-                if self.has_loadout_modal():
-                    return "modal"      # 点完才弹的确认框：立刻清掉，别空等 8 秒
                 if key == PAGE_BATTLE:
                     return "battle"
                 return None
@@ -719,6 +717,7 @@ class ArenaTask(EtheriaTaskMixin, EtheriaOneTimeTask, PageLayer):
             if outcome == "result":
                 return      # 已经打到结算了，战斗很短
             if outcome == "modal":
+                # 弹框盖着按钮，那一枪等于空点：点掉「确定」、等它消失，再补一枪「战斗」
                 self.dismiss_loadout_modal()
                 continue
             if outcome == "battle":
