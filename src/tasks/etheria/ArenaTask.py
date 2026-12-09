@@ -119,7 +119,15 @@ REWARD_TITLE_AREA = (0.43, 0.11, 0.57, 0.21)      # 面板标题（16 帧，众�
 REWARD_OVERLAY_AREA = (0.40, 0.79, 0.62, 1.00)    # 领奖遮罩底部「点击空白处继续」（实测 y 0.82–0.95 两种高度）
 REWARD_DOT_MIN_PIXELS = 20
 REWARD_TAB_AREA = (0.10, 0.20, 0.92, 0.32)
-REWARD_TABS = ("每周挑战奖励", "冲段奖励", "段位奖励", "排名奖励")
+REWARD_TABS = (
+    # (页签名, 到位判据词, 判据区域)
+    # 只切前两个页签：后两个（段位奖励 / 排名奖励）只是说明，领不了，不用管。
+    # 到位判据 = 这一页自己的列表真的画出来了——点页签那一瞬间还停在上一页，
+    # 直接找「领取」会点到旧行（2026-12-09 用户截图反馈「还没识别到就切走了」）。
+    ("每周挑战奖励", "累计", (0.230, 0.33, 0.330, 0.79)),   # 列表描述列「累计挑战N次」
+    ("冲段奖励", "赛季", (0.140, 0.30, 0.260, 0.36)),       # 左上「赛季剩余时间」
+)
+REWARD_TAB_WAIT = 3.0           # 切页签后等本页标志词出现（实测 <1 s，留足慢的一次）
 REWARD_CLAIM_AREA = (0.70, 0.30, 0.87, 0.82)   # 只框右边的按钮列（1510×831 实测按钮 x 1101–1241 / y 284–332，列 x 0.70–0.87）
 REWARD_CLAIM_TEXT = "领取"
 REWARD_CLAIM_MAX = 8
@@ -127,7 +135,10 @@ REWARD_CLAIM_WAIT = 2.5         # 切页签后列表重绘实测 0.3–0.6 s，�
 REWARD_CLAIM_AGAIN = 0.8        # 已经领过一行、只是找下一行，列表早刷好了，不必再等满
 REWARD_TAB_SETTLE = 0.15        # 点页签后先给一小段，避免第一帧还停在旧页签的列表上
 REWARD_OVERLAY_TEXTS = ("获得物品", "点击空白")
-REWARD_BLANK = (0.500, 0.920)    # 领奖遮罩的真空白：弹窗底边 y≈0.83 以下、正中间
+REWARD_BLANK = (0.600, 0.855)    # 浮层内的真空白：列表末行下方、面板底边以上；(0.5,0.92) 已落到面板外
+REWARD_OVERLAY_APPEAR = 2.0      # 点完「领取」→「获得物品」浮层浮出来（实测 0.3–0.8 s）
+REWARD_ROW_FLIP = 1.5            # 浮层点掉后，这一行翻成「已领取」的等待（实测 <0.3 s）
+REWARD_OVERLAY_TEXT = "点击空白"  # 浮层底部「点击空白处继续」
 REWARD_CLOSE_BTN = (0.841, 0.187)
 
 # 右上角「挑战次数」：纯数字、没有文字标签。只读顶部横带的右半
@@ -266,6 +277,9 @@ class ArenaTask(EtheriaTaskMixin, EtheriaOneTimeTask, PageLayer):
     def leave_to_main(self, time_out=45):
         """逐级退回主城：先认页，认得出是竞技场那两页就按它们的「返回」出口，其余交给 go_to_main_city。"""
         for _ in range(3):
+            # 领奖浮层还在时，点「返回」会被这层全屏浮层吃掉，人就像卡在这页
+            if self.has_text(REWARD_OVERLAY_TEXT, area=REWARD_OVERLAY_AREA, crop=True):
+                self.dismiss_reward_overlay()
             key = self.page_key()
             if key == PAGE_MAIN:
                 return True
@@ -810,6 +824,8 @@ class ArenaTask(EtheriaTaskMixin, EtheriaOneTimeTask, PageLayer):
         每次运行都是「奖励蓝点像素 0」，于是每次都在面板外就退出，
         用户看到的就是「打完立刻退回主城，没领奖」。
         现在改成直接开面板：有没有可领的，由面板里有没有「领取」按钮决定。
+        面板里只有前两个页签能领（每周挑战 / 冲段），后两个只是说明；
+        每个页签都等它自己的标志词出现（累计 / 赛季）再找「领取」，见 REWARD_TABS。
         """
         if not self.back_to_lobby():
             self.log_warning(f"没能回到竞技场大厅（当前「{self.page_name()}」），跳过领奖")
@@ -823,8 +839,8 @@ class ArenaTask(EtheriaTaskMixin, EtheriaOneTimeTask, PageLayer):
             self.note_report("领奖失败：奖励面板没打开")
             return 0
         total = 0
-        for tab in REWARD_TABS:
-            if not self.switch_reward_tab(tab):
+        for tab, ready_word, ready_area in REWARD_TABS:
+            if not self.switch_reward_tab(tab, ready_word, ready_area):
                 continue
             total += self.claim_current_tab(tab)
         self.close_reward_panel()
@@ -854,18 +870,24 @@ class ArenaTask(EtheriaTaskMixin, EtheriaOneTimeTask, PageLayer):
         self.dump_texts("奖励面板没打开，当前屏幕文本")
         return False
 
-    def switch_reward_tab(self, tab):
+    def switch_reward_tab(self, tab, ready_word, ready_area):
+        """点页签，并等到这一页自己的标志词出现，才算真的站在这页上。
+
+        「页签变亮」不等于「列表已经换成这一页的」——列表是整块重绘的，
+        中间那几帧还是上一页的内容。所以用本页独有的词做到位判据：
+        每周挑战页有「累计挑战N次」→ 判「累计」；冲段页有「赛季剩余时间」→ 判「赛季」。
+        """
         box = self.find_exact(tab, area=REWARD_TAB_AREA, crop=True)
         if not box:
             self.log_warning(f"找不到「{tab}」页签，跳过该页")
             return False
         self.log_info(f"切到「{tab}」页签（框中心 {box.x + box.width / 2:.0f},{box.y + box.height / 2:.0f}）")
-        # 点完只睡一小段：列表是整体替换的，第一帧常常还是旧页签的内容，
-        # 立刻去找「领取」会读到旧行（或读到空），所以「等它出现」交给 claim_current_tab 轮询。
         self.click(box, after_sleep=REWARD_TAB_SETTLE)
-        # 这里只确认面板还在（切页签不会关它）；列表有没有刷新由领奖那段自己等
-        if not self.has_text(REWARD_PANEL_TEXT, area=REWARD_TITLE_AREA, crop=True):
-            self.log_warning(f"切「{tab}」后奖励面板不见了")
+        if not self.wait_until(
+            lambda: self.has_text(ready_word, area=ready_area, crop=True),
+            time_out=REWARD_TAB_WAIT,
+        ):
+            self.log_warning(f"切「{tab}」后没读到「{ready_word}」，这一页先不领")
             return False
         return True
 
@@ -877,14 +899,18 @@ class ArenaTask(EtheriaTaskMixin, EtheriaOneTimeTask, PageLayer):
         「领取按钮还没识别到，就切换到另一项奖励了」。
         现在改成：先轮询等「领取」出现（最多 REWARD_CLAIM_WAIT），
         点完等这一行变成「已领取」再找下一个，不再一帧定生死。
+
+        每领一次都会浮出「获得物品」全屏浮层。浮层是半透明的，底下的「领取」照样读得到，
+        但点下去落在浮层上——2026-12-09 11:21 卡在「获得物品 / 点击空白处继续」就是这么来的。
+        所以点完必须：等浮层出来 → 真鼠标点空白点掉 → 再等这一行翻成「已领取」。
         """
         count = 0
         last_center = None
         for index in range(1, REWARD_CLAIM_MAX + 1):
-            # 遮罩是半透明的，底下的「领取」照样能被 OCR 读出来；不清掉就会一直点在遮罩上
+            # 上一轮留下的浮层先点掉；读不到就立刻返回，不白等
             self.dismiss_reward_overlay()
-            if self.has_text("点击空白", area=REWARD_OVERLAY_AREA, crop=True):
-                self.log_warning(f"{tab}：领奖遮罩关不掉，停止点领取")
+            if self.has_text(REWARD_OVERLAY_TEXT, area=REWARD_OVERLAY_AREA, crop=True):
+                self.log_warning(f"{tab}：领奖浮层点不掉，停止点领取")
                 break
             found = {}
 
@@ -901,31 +927,59 @@ class ArenaTask(EtheriaTaskMixin, EtheriaOneTimeTask, PageLayer):
             box = found["box"]
             center = (box.x + box.width / 2, box.y + box.height / 2)
             if last_center and abs(center[0] - last_center[0]) < 8 and abs(center[1] - last_center[1]) < 8:
-                self.log_warning(f"{tab}：刚点过的那一行还是「领取」（可能没变成已领取），停止重复点")
+                self.log_warning(f"{tab}：刚点过的那一行还是「领取」（没翻成已领取），停止重复点")
                 break
             last_center = center
             self.log_info(f"{tab}：第 {index} 次点「领取」（框中心 "
                           f"{center[0]:.0f},{center[1]:.0f}）")
             self.click(box, after_sleep=0)
             count += 1
-            self.dismiss_reward_overlay()
+            # 领完必浮「获得物品」：等它出来点掉，再确认这一行真的翻成「已领取」
+            self.dismiss_reward_overlay(wait=REWARD_OVERLAY_APPEAR)
+            if not self.wait_until(lambda: not self.row_claimable(center),
+                                   time_out=REWARD_ROW_FLIP, settle_time=0):
+                self.log_warning(f"{tab}：领完这一行没翻成「已领取」，先停手（可能还没结算）")
+                break
         if count == 0:
             self.log_info(f"{tab}：没有可领的奖励")
         return count
 
-    def dismiss_reward_overlay(self):
+    def row_claimable(self, center):
+        """这一行的按钮是否还挂着「领取」。只读该行按钮附近的一小块。
+
+        必须整词：子串「领取」会命中「已领取」，那样这一行永远判成还能领。
+        """
+        width, height = self.frame_size()
+        if not width or not height:
+            return False
+        cx, cy = center[0] / width, center[1] / height
+        area = (cx - 0.06, cy - 0.03, cx + 0.06, cy + 0.03)
+        return self.find_exact(REWARD_CLAIM_TEXT, area=area, crop=True) is not None
+
+    def dismiss_reward_overlay(self, wait=0.0):
+        """点掉「获得物品」浮层（底部「点击空白处继续」），返回点掉了几次。
+
+        ``wait`` > 0 时先等它浮出来——点完「领取」到浮层出现有 0.3–0.8 s 动画，
+        刚点完就去读必然读不到（2026-12-09 11:21:46 两次都读空，于是浮层没人管）。
+        浮层是全屏阻塞层，后台送的点击它不认，这里用真鼠标点浮层内的空白。
+        """
+        if wait > 0:
+            self.wait_until(lambda: self.has_text(REWARD_OVERLAY_TEXT, area=REWARD_OVERLAY_AREA, crop=True),
+                            time_out=wait, settle_time=0)
         for index in range(1, 4):
-            if not self.has_text("点击空白", area=REWARD_OVERLAY_AREA, crop=True):
+            if not self.has_text(REWARD_OVERLAY_TEXT, area=REWARD_OVERLAY_AREA, crop=True):
                 return index - 1
-            self.click_rel(*REWARD_BLANK, after_sleep=0, name=f"领奖遮罩点空白{index}")
-            if self.wait_until(lambda: not self.has_text("点击空白", area=REWARD_OVERLAY_AREA, crop=True),
+            self.tap_hard(*REWARD_BLANK, name=f"领奖浮层点空白{index}")
+            if self.wait_until(lambda: not self.has_text(REWARD_OVERLAY_TEXT, area=REWARD_OVERLAY_AREA, crop=True),
                                time_out=2.0, settle_time=0):
                 return index
-        if self.has_text("点击空白", area=REWARD_OVERLAY_AREA, crop=True):
-            self.dump_texts("领奖遮罩没关掉，当前屏幕文本")
+        if self.has_text(REWARD_OVERLAY_TEXT, area=REWARD_OVERLAY_AREA, crop=True):
+            self.dump_texts("领奖浮层没关掉，当前屏幕文本")
         return 3
 
     def close_reward_panel(self):
+        # 浮层盖住面板标题时 has_text(标题) 会假阴性，先点掉浮层再判面板
+        self.dismiss_reward_overlay()
         if not self.has_text(REWARD_PANEL_TEXT, area=REWARD_TITLE_AREA, crop=True):
             return True
         self.click_rel(*REWARD_CLOSE_BTN, after_sleep=0, name="关闭奖励面板")
